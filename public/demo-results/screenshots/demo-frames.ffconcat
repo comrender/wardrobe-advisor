@@ -1,0 +1,10 @@
+ffconcat version 1.0
+file '01-hero.png'
+duration 15
+file '02-live-analysis.png'
+duration 25
+file '03-recommendations.png'
+duration 25
+file '04-live-try-on.png'
+duration 25
+file '04-live-try-on.png'

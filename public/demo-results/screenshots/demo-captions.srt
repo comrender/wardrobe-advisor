@@ -1,0 +1,15 @@
+1
+00:00:00,000 --> 00:00:15,000
+Closet Context: start with an 8–12 piece wardrobe you already own.
+
+2
+00:00:15,000 --> 00:00:40,000
+Upload one garment. fal vision returns a fully editable structured record.
+
+3
+00:00:40,000 --> 00:01:05,000
+Weather, event and intent become visible constraints and three deterministic outfits.
+
+4
+00:01:05,000 --> 00:01:30,000
+fal applies one selected garment. This is a style visualization—not a sizing promise.

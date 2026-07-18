@@ -43,6 +43,14 @@ Prompt:
 > one garment; no person, mannequin, hanger, accessories, packaging, logo, text,
 > label, watermark, or cropping.
 
+## Demo screenshots and walkthrough
+
+The screenshots under `public/demo-results/screenshots/` were captured directly
+from this local application after the fresh paid fal verification on
+2026-07-19. `public/demo-results/closet-context-demo.mp4` is a 90-second
+captioned slideshow assembled from those screenshots. No third-party footage or
+audio is included.
+
 ## Event reference
 
 `data/Details _ fal x Sequoia 72-Hour Video Hackathon.pdf` is retained locally

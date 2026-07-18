@@ -19,7 +19,8 @@ wardrobe for your actual day.
 4. Inspect the constraints inferred from that context.
 5. Compare three ranked outfits made only from available, fit-eligible items.
 6. Swap one item or give one-tap feedback without rebuilding the whole closet.
-7. Generate one fal virtual try-on preview, with a reliable prepared fallback.
+7. Generate one clearly labeled single-garment fal virtual try-on preview, with
+   a reliable prepared fallback.
 
 Prepared scenario:
 
@@ -91,9 +92,13 @@ than a broken judging flow.
 
 The paid routes include a best-effort per-IP demo rate limit, and the try-on
 route only accepts garment URLs created on fal media storage. The person image
-can only come from the server-side `DEMO_PERSON_IMAGE_URL` setting. For a public
-production deployment, also enforce durable rate limits at the hosting/firewall
-layer; in-memory limits are not shared across every serverless instance.
+can come from the server-side `DEMO_PERSON_IMAGE_URL` setting or an authorized
+PNG inside `data/`. Successful vision and try-on results are cached for six
+hours in the server process, so repeated demo actions reuse the same request ID
+and output URL without starting another paid inference. For a public production
+deployment, also enforce durable rate limits and caching at the
+hosting/firewall layer; in-memory state is not shared across every serverless
+instance.
 
 Official references:
 
@@ -141,13 +146,26 @@ npm run build
 npm audit
 ```
 
-The recommendation suite covers context normalization, availability and fit
-filters, outfit validity, deterministic ordering, feedback reranking, and the
-three differentiated recommendation labels.
+The 13-test recommendation suite covers context normalization, availability and
+fit filters, outfit validity, deterministic ordering, feedback reranking, the
+three differentiated recommendation labels, and selection of the exact garment
+sent to single-garment try-on.
 
-Live garment analysis and virtual try-on were verified on 2026-07-19. Request
-IDs, durations, inputs, and results are documented in
+Live garment analysis and virtual try-on were reverified with fresh paid
+requests on 2026-07-19. Request IDs, durations, inputs, cache-hit checks, and
+results are documented in
 [`LIVE_TEST_EVIDENCE.md`](./LIVE_TEST_EVIDENCE.md).
+
+## Verified demo media
+
+![Live fal garment analysis with editable metadata](./public/demo-results/screenshots/02-live-analysis.png)
+
+![Deterministic recommendations](./public/demo-results/screenshots/03-recommendations.png)
+
+![Single-garment fal virtual try-on](./public/demo-results/screenshots/04-live-try-on.png)
+
+A 90-second captioned walkthrough is available at
+[`public/demo-results/closet-context-demo.mp4`](./public/demo-results/closet-context-demo.mp4).
 
 ## Project structure
 
@@ -195,3 +213,7 @@ This hackathon prototype does not implement accounts, a production database,
 calendar OAuth, body measurements, sizing prediction, real laundry automation,
 or multi-garment video. It is optimized to demonstrate one credible loop in
 under two minutes.
+
+The local submission package is complete. Publishing to a public GitHub
+repository and production URL remains an external handoff because the repository
+name and hosting destination must be chosen by the owner.

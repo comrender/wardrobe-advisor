@@ -79,4 +79,6 @@ export type FalEvidence = {
   requestId: string;
   durationMs?: number;
   note?: string;
+  cached?: boolean;
+  outputUrl?: string;
 };

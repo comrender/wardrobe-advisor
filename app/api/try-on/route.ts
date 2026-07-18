@@ -18,9 +18,44 @@ const requestSchema = z.object({
   clothingImageUrl: z.string().optional(),
 });
 
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 8;
+
+type CachedTryOnResult = {
+  imageUrl: string;
+  requestId: string;
+  durationMs: number;
+  cachedAt: number;
+};
+
 const globalWithPersonUpload = globalThis as typeof globalThis & {
   closetContextPersonUpload?: Promise<string>;
+  closetContextTryOnCache?: Map<string, CachedTryOnResult>;
 };
+
+const tryOnCache =
+  globalWithPersonUpload.closetContextTryOnCache ??
+  (globalWithPersonUpload.closetContextTryOnCache = new Map());
+
+function getCachedTryOn(key: string) {
+  const cached = tryOnCache.get(key);
+  if (!cached) return null;
+  if (Date.now() - cached.cachedAt > CACHE_TTL_MS) {
+    tryOnCache.delete(key);
+    return null;
+  }
+  return cached;
+}
+
+function rememberTryOn(key: string, value: CachedTryOnResult) {
+  if (tryOnCache.size >= MAX_CACHE_ENTRIES) {
+    const oldest = [...tryOnCache.entries()].sort(
+      ([, a], [, b]) => a.cachedAt - b.cachedAt,
+    )[0]?.[0];
+    if (oldest) tryOnCache.delete(oldest);
+  }
+  tryOnCache.set(key, value);
+}
 
 async function resolvePersonImageUrl() {
   if (isPublicImageUrl(process.env.DEMO_PERSON_IMAGE_URL)) {
@@ -67,26 +102,13 @@ const fallback = (note: string, startedAt: number) => ({
     requestId: "demo-try-on-prepared",
     durationMs: Date.now() - startedAt,
     note,
+    cached: true,
+    outputUrl: "/demo-results/creative-professional-preview.png",
   },
 });
 
 export async function POST(request: Request) {
   const startedAt = Date.now();
-  const rateLimit = checkRateLimit(
-    request,
-    "virtual-try-on",
-    4,
-    15 * 60 * 1000,
-  );
-  if (!rateLimit.allowed) {
-    return NextResponse.json(
-      { error: "Preview limit reached. Try again in a few minutes." },
-      {
-        status: 429,
-        headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
-      },
-    );
-  }
 
   try {
     const body = requestSchema.parse(await request.json());
@@ -110,6 +132,39 @@ export async function POST(request: Request) {
       );
     }
 
+    const cacheKey = `${personImageUrl}\n${body.clothingImageUrl}`;
+    const cached = getCachedTryOn(cacheKey);
+    if (cached) {
+      return NextResponse.json({
+        imageUrl: cached.imageUrl,
+        evidence: {
+          mode: "live",
+          endpoint: "fal-ai/image-apps-v2/virtual-try-on",
+          requestId: cached.requestId,
+          durationMs: Date.now() - startedAt,
+          cached: true,
+          outputUrl: cached.imageUrl,
+          note: "Reused the successful preview; no new paid inference started.",
+        },
+      });
+    }
+
+    const rateLimit = checkRateLimit(
+      request,
+      "virtual-try-on",
+      4,
+      15 * 60 * 1000,
+    );
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: "Preview limit reached. Try again in a few minutes." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
+        },
+      );
+    }
+
     const fal = getFalClient();
     const result = await withTimeout(
       fal.subscribe("fal-ai/image-apps-v2/virtual-try-on", {
@@ -130,6 +185,13 @@ export async function POST(request: Request) {
     if (!isPublicImageUrl(imageUrl)) {
       throw new Error("fal try-on did not return a valid image URL.");
     }
+    const durationMs = Date.now() - startedAt;
+    rememberTryOn(cacheKey, {
+      imageUrl,
+      requestId: result.requestId,
+      durationMs,
+      cachedAt: Date.now(),
+    });
 
     return NextResponse.json({
       imageUrl,
@@ -137,7 +199,9 @@ export async function POST(request: Request) {
         mode: "live",
         endpoint: "fal-ai/image-apps-v2/virtual-try-on",
         requestId: result.requestId,
-        durationMs: Date.now() - startedAt,
+        durationMs,
+        cached: false,
+        outputUrl: imageUrl,
       },
     });
   } catch (error) {

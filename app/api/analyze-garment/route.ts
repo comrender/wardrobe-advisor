@@ -1,13 +1,52 @@
 import { NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 
 import { getFalClient, hasFalKey, withTimeout } from "@/lib/fal";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { parseVisionJson } from "@/lib/schemas";
+import { parseVisionJson, type GarmentAnalysis } from "@/lib/schemas";
 
 export const runtime = "nodejs";
 
 const MAX_FILE_SIZE = 8 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 12;
+
+type CachedVisionResult = {
+  analysis: GarmentAnalysis;
+  imageUrl: string;
+  requestId: string;
+  durationMs: number;
+  cachedAt: number;
+};
+
+const globalWithVisionCache = globalThis as typeof globalThis & {
+  closetContextVisionCache?: Map<string, CachedVisionResult>;
+};
+
+const visionCache =
+  globalWithVisionCache.closetContextVisionCache ??
+  (globalWithVisionCache.closetContextVisionCache = new Map());
+
+function getCachedVision(key: string) {
+  const cached = visionCache.get(key);
+  if (!cached) return null;
+  if (Date.now() - cached.cachedAt > CACHE_TTL_MS) {
+    visionCache.delete(key);
+    return null;
+  }
+  return cached;
+}
+
+function rememberVision(key: string, value: CachedVisionResult) {
+  if (visionCache.size >= MAX_CACHE_ENTRIES) {
+    const oldest = [...visionCache.entries()].sort(
+      ([, a], [, b]) => a.cachedAt - b.cachedAt,
+    )[0]?.[0];
+    if (oldest) visionCache.delete(oldest);
+  }
+  visionCache.set(key, value);
+}
 
 const preparedAnalysis = {
   category: "top" as const,
@@ -24,21 +63,6 @@ const preparedAnalysis = {
 
 export async function POST(request: Request) {
   const startedAt = Date.now();
-  const rateLimit = checkRateLimit(
-    request,
-    "analyze-garment",
-    6,
-    15 * 60 * 1000,
-  );
-  if (!rateLimit.allowed) {
-    return NextResponse.json(
-      { error: "Analysis limit reached. Try again in a few minutes." },
-      {
-        status: 429,
-        headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
-      },
-    );
-  }
 
   try {
     const formData = await request.formData();
@@ -77,6 +101,42 @@ export async function POST(request: Request) {
       });
     }
 
+    const cacheKey = createHash("sha256")
+      .update(Buffer.from(await file.arrayBuffer()))
+      .digest("hex");
+    const cached = getCachedVision(cacheKey);
+    if (cached) {
+      return NextResponse.json({
+        analysis: cached.analysis,
+        imageUrl: cached.imageUrl,
+        evidence: {
+          mode: "live",
+          endpoint: "openrouter/router/vision",
+          requestId: cached.requestId,
+          durationMs: Date.now() - startedAt,
+          cached: true,
+          outputUrl: cached.imageUrl,
+          note: "Reused the successful analysis; no new paid inference started.",
+        },
+      });
+    }
+
+    const rateLimit = checkRateLimit(
+      request,
+      "analyze-garment",
+      6,
+      15 * 60 * 1000,
+    );
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: "Analysis limit reached. Try again in a few minutes." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
+        },
+      );
+    }
+
     const fal = getFalClient();
     const imageUrl = await fal.storage.upload(file);
     const result = await withTimeout(
@@ -102,6 +162,14 @@ export async function POST(request: Request) {
     }
 
     const analysis = parseVisionJson(data.output);
+    const durationMs = Date.now() - startedAt;
+    rememberVision(cacheKey, {
+      analysis,
+      imageUrl,
+      requestId: result.requestId,
+      durationMs,
+      cachedAt: Date.now(),
+    });
 
     return NextResponse.json({
       analysis,
@@ -110,7 +178,9 @@ export async function POST(request: Request) {
         mode: "live",
         endpoint: "openrouter/router/vision",
         requestId: result.requestId,
-        durationMs: Date.now() - startedAt,
+        durationMs,
+        cached: false,
+        outputUrl: imageUrl,
       },
     });
   } catch (error) {

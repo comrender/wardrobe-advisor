@@ -25,8 +25,10 @@ missing public image URLs.
 - Deterministic outfit enumeration, hard eligibility rules, and weighted scores
 - Evidence-based reasons and inspectable score breakdowns
 - Fit, laundry, inactive, swap, and feedback states that directly affect ranking
-- Timeouts, malformed-output recovery, and honest live/prepared request evidence
-- Responsive Next.js/TypeScript interface with 11 recommendation-engine tests
+- Timeouts, malformed-output recovery, honest live/prepared request evidence,
+  retained output links, and bounded successful-result caches
+- Responsive Next.js/TypeScript interface with 13 recommendation-engine and
+  preview-selection tests
 
 ## User value
 
@@ -46,6 +48,6 @@ make better use of what they already own.
 
 This prototype is not a sizing predictor, full-body multi-garment compositor, or
 production wardrobe database. Calendar and weather are represented by an
-editable prepared scenario. Live try-on requires public person and garment image
-URLs; otherwise the UI displays a clearly labeled prepared result.
-
+editable prepared scenario. Live try-on applies one selected top or light layer
+to a configured demo person; otherwise the UI displays a clearly labeled
+prepared result.

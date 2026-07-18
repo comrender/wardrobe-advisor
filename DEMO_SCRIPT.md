@@ -29,7 +29,8 @@ needing a fit check.”
 Optionally upload one image:
 
 “fal vision turns one photo into the attributes the decision engine actually
-needs: breathability, warmth, and formality.”
+needs: category, material, seasons, description, breathability, warmth, and
+formality. Every field remains editable.”
 
 ## 0:48–1:08 — Context
 
@@ -67,8 +68,14 @@ Tap “More creative”:
 Generate the preview.
 
 “fal virtual try-on turns the selected direction into a visual preview. The app
-shows the endpoint and request evidence, and it always labels this as style
-visualization—not fit prediction.”
+names the exact single garment being applied, shows the endpoint, request ID,
+duration, and output link, and always labels this as style visualization—not fit
+prediction.”
+
+Generate once more:
+
+“The successful result is cached, so this repeat uses the same request and image
+without another paid inference.”
 
 If credentials or a public person image are unavailable:
 
@@ -80,4 +87,3 @@ instead of pretending a live model ran.”
 “The answer was not another piece of clothing. It was already in my closet.”
 
 “Photograph clothes once. Use them better every day.”
-

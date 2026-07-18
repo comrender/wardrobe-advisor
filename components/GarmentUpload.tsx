@@ -235,7 +235,11 @@ export function GarmentUpload({ open, onClose, onAdd }: Props) {
                     <Check size={14} /> Metadata ready to review
                   </span>
                   <b className={evidence?.mode === "live" ? "is-live" : ""}>
-                    {evidence?.mode === "live" ? "Live fal" : "Demo fallback"}
+                    {evidence?.mode === "live"
+                      ? evidence.cached
+                        ? "Cached fal"
+                        : "Live fal"
+                      : "Demo fallback"}
                   </b>
                 </div>
                 <div className="field-grid">
@@ -289,6 +293,31 @@ export function GarmentUpload({ open, onClose, onAdd }: Props) {
                       onChange={(event) =>
                         update("subcategory", event.target.value)
                       }
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Seasons</span>
+                    <input
+                      value={analysis.seasons.join(", ")}
+                      onChange={(event) =>
+                        update(
+                          "seasons",
+                          event.target.value
+                            .split(",")
+                            .map((item) => item.trim())
+                            .filter(Boolean),
+                        )
+                      }
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Description</span>
+                    <textarea
+                      value={analysis.description}
+                      onChange={(event) =>
+                        update("description", event.target.value)
+                      }
+                      rows={3}
                     />
                   </label>
                 </div>
@@ -346,6 +375,16 @@ export function GarmentUpload({ open, onClose, onAdd }: Props) {
               <code>{evidence?.requestId}</code>
               {evidence?.durationMs !== undefined && (
                 <span>{(evidence.durationMs / 1000).toFixed(1)}s</span>
+              )}
+              {evidence?.cached && <span>Cached · no new inference</span>}
+              {evidence?.outputUrl && (
+                <a
+                  href={evidence.outputUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open uploaded image
+                </a>
               )}
             </div>
             <button className="button button--accent" type="button" onClick={save}>

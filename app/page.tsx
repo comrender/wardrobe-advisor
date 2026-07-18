@@ -20,6 +20,7 @@ import { OutfitCard } from "@/components/OutfitCard";
 import { PreviewPanel } from "@/components/PreviewPanel";
 import { WardrobeGrid } from "@/components/WardrobeGrid";
 import { normalizeContext } from "@/lib/context";
+import { selectPreviewGarment } from "@/lib/preview";
 import type {
   ContextInput,
   FalEvidence,
@@ -64,6 +65,10 @@ export default function Home() {
       outfits[0] ||
       null,
     [outfits, selectedOutfitId],
+  );
+  const previewGarment = useMemo(
+    () => selectPreviewGarment(selectedOutfit, wardrobe),
+    [selectedOutfit, wardrobe],
   );
 
   const runRecommendations = useCallback(
@@ -222,24 +227,9 @@ export default function Home() {
   };
 
   const generatePreview = async () => {
-    if (!selectedOutfit) return;
+    if (!selectedOutfit || !previewGarment) return;
     setPreviewLoading(true);
     try {
-      const selectedPieces = selectedOutfit.garmentIds
-        .map((id) => wardrobe.find((garment) => garment.id === id))
-        .filter(Boolean) as Garment[];
-      const previewGarment =
-        selectedPieces.find(
-          (item) =>
-            item.source === "fal" &&
-            typeof item.imageUrl === "string" &&
-            item.imageUrl.startsWith("http"),
-        ) ||
-        selectedPieces.find(
-          (item) => item.category === "layer" && item.imageUrl?.startsWith("http"),
-        ) ||
-        selectedPieces.find((item) => item.category === "top");
-
       const response = await fetch("/api/try-on", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -404,7 +394,7 @@ export default function Home() {
           </span>
           <span className="recommendation-context__rule">
             {normalized.constraints.indoorLayer
-              ? "Indoor layer required"
+              ? "Indoor layer preferred"
               : "No layer required"}
           </span>
         </div>
@@ -466,6 +456,7 @@ export default function Home() {
       <PreviewPanel
         outfit={selectedOutfit}
         garments={wardrobe}
+        previewGarment={previewGarment}
         imageUrl={previewImageUrl}
         evidence={previewEvidence}
         loading={previewLoading}

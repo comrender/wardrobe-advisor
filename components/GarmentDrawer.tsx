@@ -4,7 +4,12 @@ import { useEffect, useState } from "react";
 import { Archive, CircleCheck, Shirt, WashingMachine, X } from "lucide-react";
 
 import { GarmentArtwork } from "@/components/GarmentArtwork";
-import type { Availability, FitStatus, Garment } from "@/lib/types";
+import type {
+  Availability,
+  FitStatus,
+  Garment,
+  GarmentCategory,
+} from "@/lib/types";
 
 type Props = {
   garment: Garment | null;
@@ -69,6 +74,29 @@ export function GarmentDrawer({ garment, onClose, onSave }: Props) {
         </label>
         <div className="field-grid">
           <label className="field">
+            <span>Category</span>
+            <select
+              value={draft.category}
+              onChange={(event) =>
+                update("category", event.target.value as GarmentCategory)
+              }
+            >
+              <option value="top">Top</option>
+              <option value="bottom">Bottom</option>
+              <option value="dress">Dress</option>
+              <option value="layer">Layer</option>
+              <option value="shoes">Shoes</option>
+              <option value="accessory">Accessory</option>
+            </select>
+          </label>
+          <label className="field">
+            <span>Subtype</span>
+            <input
+              value={draft.subcategory}
+              onChange={(event) => update("subcategory", event.target.value)}
+            />
+          </label>
+          <label className="field">
             <span>Material</span>
             <input
               value={draft.material}
@@ -88,6 +116,29 @@ export function GarmentDrawer({ garment, onClose, onSave }: Props) {
                     .filter(Boolean),
                 )
               }
+            />
+          </label>
+          <label className="field">
+            <span>Seasons</span>
+            <input
+              value={draft.seasons.join(", ")}
+              onChange={(event) =>
+                update(
+                  "seasons",
+                  event.target.value
+                    .split(",")
+                    .map((item) => item.trim())
+                    .filter(Boolean),
+                )
+              }
+            />
+          </label>
+          <label className="field">
+            <span>Description</span>
+            <textarea
+              value={draft.description}
+              onChange={(event) => update("description", event.target.value)}
+              rows={3}
             />
           </label>
         </div>
@@ -176,11 +227,22 @@ export function GarmentDrawer({ garment, onClose, onSave }: Props) {
           <div className="drawer-evidence">
             <span>
               {draft.analysisEvidence.mode === "live"
-                ? "Live fal analysis"
+                ? draft.analysisEvidence.cached
+                  ? "Cached fal analysis"
+                  : "Live fal analysis"
                 : "Prepared analysis"}
             </span>
             <code>{draft.analysisEvidence.requestId}</code>
             <small>{draft.analysisEvidence.endpoint}</small>
+            {draft.analysisEvidence.outputUrl && (
+              <a
+                href={draft.analysisEvidence.outputUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open uploaded image
+              </a>
+            )}
           </div>
         )}
         <button

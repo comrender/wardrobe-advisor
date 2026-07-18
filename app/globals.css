@@ -1263,6 +1263,12 @@ main {
   white-space: nowrap;
 }
 
+.preview-selection .preview-selection__try-on {
+  margin-top: 4px;
+  color: var(--ink);
+  font-weight: 750;
+}
+
 .responsible-note {
   display: flex;
   align-items: center;
@@ -1347,7 +1353,7 @@ main {
 .evidence-strip {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: auto 1fr 1fr auto;
+  grid-template-columns: auto minmax(0, 0.8fr) minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 14px;
   margin-top: -37px;
@@ -1389,6 +1395,15 @@ main {
   font-size: 7px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.evidence-strip a,
+.modal-evidence a,
+.drawer-evidence a {
+  color: var(--forest);
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .closing-statement {
@@ -1713,6 +1728,10 @@ footer {
   overflow: hidden;
   font-size: 7px;
   text-overflow: ellipsis;
+}
+
+.modal-evidence a {
+  grid-column: 1 / -1;
 }
 
 .modal__footer code {

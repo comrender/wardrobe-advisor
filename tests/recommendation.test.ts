@@ -6,7 +6,8 @@ import {
   recommendOutfits,
   scoreOutfit,
 } from "../lib/scoring";
-import type { Garment } from "../lib/types";
+import { selectPreviewGarment } from "../lib/preview";
+import type { Garment, Outfit } from "../lib/types";
 
 const wardrobe = wardrobeJson as Garment[];
 const demoInput = {
@@ -195,5 +196,44 @@ describe("scoring and recommendations", () => {
         demoInput,
       ),
     ).toEqual([]);
+  });
+});
+
+describe("single-garment preview selection", () => {
+  const outfit: Outfit = {
+    id: "preview-outfit",
+    garmentIds: ["ivory-camp-shirt", "navy-trousers", "black-loafers"],
+    totalScore: 90,
+    scoreBreakdown: {
+      weather: 90,
+      occasion: 90,
+      color: 90,
+      intent: 90,
+      completeness: 90,
+    },
+    title: "Preview test",
+    label: "Best match",
+    reasons: [],
+  };
+
+  it("falls back to the selected top for prepared outfits", () => {
+    expect(selectPreviewGarment(outfit, wardrobe)?.id).toBe(
+      "ivory-camp-shirt",
+    );
+  });
+
+  it("prefers a fal-hosted garment that can be sent to live try-on", () => {
+    const uploaded = {
+      ...wardrobe.find((item) => item.id === "ivory-camp-shirt")!,
+      id: "uploaded-shirt",
+      imageUrl: "https://v3.fal.media/files/demo/uploaded-shirt.png",
+      source: "fal" as const,
+    };
+    expect(
+      selectPreviewGarment(
+        { ...outfit, garmentIds: [uploaded.id, ...outfit.garmentIds] },
+        [uploaded, ...wardrobe],
+      )?.id,
+    ).toBe(uploaded.id);
   });
 });
