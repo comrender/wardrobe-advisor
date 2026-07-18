@@ -1,0 +1,29 @@
+# dependencies
+/node_modules
+
+# next
+/.next
+/out
+
+# production
+/build
+
+# local environment
+.env
+.env.local
+.env.*.local
+
+# testing and tooling
+/coverage
+*.tsbuildinfo
+
+# logs and OS files
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.next-dev.*.log
+.DS_Store
+Thumbs.db
+
+# supplied event reference (kept locally, not part of the public app)
+/data/*.pdf

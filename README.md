@@ -1,0 +1,189 @@
+# Closet Context
+
+> **Your wardrobe, ready for today.**
+
+Closet Context is a context-aware wardrobe agent built for the fal x Sequoia
+Developer Track. It starts with a small set of clothes the user already wears,
+turns weather plus an event into explicit constraints, ranks complete outfits,
+and previews the selected direction with fal.ai.
+
+The core product insight is simple: a catalog knows what you own, and a generic
+stylist knows what looks good, but neither reliably answers what works from your
+wardrobe for your actual day.
+
+## The demo loop
+
+1. Start with an 8–12 piece wardrobe.
+2. Upload one garment and review the AI-estimated metadata.
+3. Load or edit today’s weather, event, and intent.
+4. Inspect the constraints inferred from that context.
+5. Compare three ranked outfits made only from available, fit-eligible items.
+6. Swap one item or give one-tap feedback without rebuilding the whole closet.
+7. Generate one fal virtual try-on preview, with a reliable prepared fallback.
+
+Prepared scenario:
+
+> “I have a client design review at 2 PM. It is 35°C and sunny, but the office
+> has strong air conditioning. I will walk for 20 minutes. Make me look creative
+> but professional.”
+
+## Why the recommendation is inspectable
+
+Closet Context uses AI for perception and visualization, then deterministic code
+for combination and ranking.
+
+```mermaid
+flowchart LR
+  A["Garment photo"] --> B["fal vision"]
+  B --> C["Editable garment record"]
+  D["Weather + event + intent"] --> E["Explicit constraints"]
+  C --> F["Eligibility + combinations"]
+  E --> F
+  F --> G["Weighted scoring"]
+  G --> H["Three explainable outfits"]
+  H --> I["fal virtual try-on"]
+  I --> J["Live or prepared preview"]
+```
+
+The base score is:
+
+```text
+30% weather fit
++ 25% occasion fit
++ 20% color compatibility
++ 15% intent fit
++ 10% completeness
+```
+
+Hard eligibility rules remove garments that are in laundry, inactive, or marked
+snug. A valid outfit contains one top, one bottom, and shoes, plus an optional
+light layer when indoor air conditioning is part of the context.
+
+## Friction controls demonstrated
+
+- **Small closet activation:** the UI says eight useful garments are enough.
+- **Editable AI metadata:** material, color, warmth, breathability, and formality
+  remain user-controlled estimates.
+- **Fit and availability:** each garment can be available, in laundry, inactive,
+  fitted, snug, loose, or unknown.
+- **Swap one item:** replace a single top, bottom, shoe, or layer while
+  preserving the rest of the selected outfit.
+- **One-tap learning:** “Too warm,” “Too formal,” “More creative,” and
+  “Doesn’t fit” immediately change eligibility or ranking.
+- **Reliable demo mode:** a prepared wardrobe, context, and visual result work
+  without credentials or third-party availability.
+
+## fal.ai touchpoints
+
+All credentials stay server-side.
+
+| Purpose | Endpoint | Contract used |
+|---|---|---|
+| Garment understanding | `openrouter/router/vision` | `image_urls`, strict JSON prompt, `google/gemini-2.5-flash` |
+| Image upload | `fal.storage.upload` | Public URL reused for vision and try-on |
+| Static virtual try-on | `fal-ai/image-apps-v2/virtual-try-on` | `person_image_url`, `clothing_image_url`, `preserve_pose` |
+
+The vision output is treated as untrusted text: code fences are removed, a
+bounded JSON object is extracted, and the payload is validated with Zod before
+it reaches the UI. Missing credentials, malformed model output, non-public image
+URLs, timeouts, and model errors all produce an honest prepared result rather
+than a broken judging flow.
+
+The paid routes include a best-effort per-IP demo rate limit, and the try-on
+route only accepts garment URLs created on fal media storage. The person image
+can only come from the server-side `DEMO_PERSON_IMAGE_URL` setting. For a public
+production deployment, also enforce durable rate limits at the hosting/firewall
+layer; in-memory limits are not shared across every serverless instance.
+
+Official references:
+
+- [fal vision router](https://fal.ai/models/openrouter/router/vision/api)
+- [fal virtual try-on](https://fal.ai/models/fal-ai/image-apps-v2/virtual-try-on/api)
+- [fal JavaScript client](https://docs.fal.ai/model-apis/client)
+
+## Run locally
+
+Requirements:
+
+- Node.js 20.19+ or 22.13+
+- npm
+- A fal.ai key only if live inference is required
+
+```bash
+npm install
+copy .env.example .env.local
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+For live calls, set:
+
+```text
+FAL_KEY=your_key_here
+DEMO_PERSON_IMAGE_URL=https://public.example/person.png
+```
+
+`DEMO_PERSON_IMAGE_URL` must be a public, consented full-body image. Prepared
+wardrobe artwork is intentionally local, so live try-on is most useful with a
+newly uploaded garment that fal storage has made public. Without both public
+person and clothing URLs, the route returns the prepared visualization and
+labels it accordingly.
+
+## Quality checks
+
+```bash
+npm test
+npm run typecheck
+npm run build
+npm audit
+```
+
+The recommendation suite covers context normalization, availability and fit
+filters, outfit validity, deterministic ordering, feedback reranking, and the
+three differentiated recommendation labels.
+
+## Project structure
+
+```text
+app/
+  api/analyze-garment/route.ts
+  api/recommend/route.ts
+  api/try-on/route.ts
+  page.tsx
+components/
+data/
+lib/
+public/demo-results/
+tests/
+```
+
+## Responsible framing
+
+- Uploaded clothing is not used to infer body size, health, gender, religion,
+  income, brand, price, or owner identity.
+- In live mode, garment photos are sent to fal storage and receive a public
+  processing URL. The upload UI discloses this before inference. Use
+  non-sensitive images; this prototype does not implement deletion or retention
+  controls.
+- Material and comfort attributes are visual estimates and stay editable.
+- Fit is stored as garment-level feedback rather than body or weight tracking.
+- The virtual try-on is labeled as style visualization, never sizing or physical
+  fit prediction.
+- The prototype has no authentication or production persistence. Uploaded demo
+  state lives in the current browser session.
+
+## Asset provenance
+
+The wardrobe records and code-native garment illustrations were created for this
+prototype. The prepared preview is an original AI-generated image created for
+the project on 2026-07-18 and depicts a fictional person. No employer, client,
+brand, or third-party fashion assets are used. See
+[`ASSET_PROVENANCE.md`](./ASSET_PROVENANCE.md).
+
+## Scope and limitations
+
+This hackathon prototype does not implement accounts, a production database,
+calendar OAuth, body measurements, sizing prediction, real laundry automation,
+or multi-garment video. It is optimized to demonstrate one credible loop in
+under two minutes.
