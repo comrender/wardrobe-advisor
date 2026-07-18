@@ -58,6 +58,18 @@ export function GarmentUpload({ open, onClose, onAdd }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const closeAndReset = () => {
+    setFile(null);
+    setPreviewUrl("");
+    setFalImageUrl("");
+    setAnalysis(null);
+    setEvidence(null);
+    setLoading(false);
+    setError("");
+    if (inputRef.current) inputRef.current.value = "";
+    onClose();
+  };
+
   if (!open) return null;
 
   const chooseFile = (next: File | undefined) => {
@@ -119,8 +131,9 @@ export function GarmentUpload({ open, onClose, onAdd }: Props) {
       availability: "available",
       fitStatus: "unknown",
       source: evidence?.mode === "live" ? "fal" : "demo",
+      analysisEvidence: evidence || undefined,
     });
-    onClose();
+    closeAndReset();
   };
 
   const update = <K extends keyof Analysis>(key: K, value: Analysis[K]) => {
@@ -143,7 +156,7 @@ export function GarmentUpload({ open, onClose, onAdd }: Props) {
           <button
             className="icon-button"
             type="button"
-            onClick={onClose}
+            onClick={closeAndReset}
             aria-label="Close"
           >
             <X size={18} />
@@ -326,9 +339,15 @@ export function GarmentUpload({ open, onClose, onAdd }: Props) {
 
         {analysis && (
           <div className="modal__footer">
-            <span>
-              Endpoint · <code>{evidence?.endpoint}</code>
-            </span>
+            <div className="modal-evidence">
+              <span>
+                Endpoint · <code>{evidence?.endpoint}</code>
+              </span>
+              <code>{evidence?.requestId}</code>
+              {evidence?.durationMs !== undefined && (
+                <span>{(evidence.durationMs / 1000).toFixed(1)}s</span>
+              )}
+            </div>
             <button className="button button--accent" type="button" onClick={save}>
               Add to wardrobe
               <span aria-hidden="true">↗</span>

@@ -28,6 +28,7 @@ export type Garment = {
   fitStatus: FitStatus;
   lastWorn?: string;
   source?: "demo" | "fal";
+  analysisEvidence?: FalEvidence;
 };
 
 export type ContextInput = {

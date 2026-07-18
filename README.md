@@ -122,13 +122,15 @@ For live calls, set:
 ```text
 FAL_KEY=your_key_here
 DEMO_PERSON_IMAGE_URL=https://public.example/person.png
+DEMO_PERSON_IMAGE_PATH=data/DEMO_PERSON_IMAGE.png
 ```
 
-`DEMO_PERSON_IMAGE_URL` must be a public, consented full-body image. Prepared
-wardrobe artwork is intentionally local, so live try-on is most useful with a
-newly uploaded garment that fal storage has made public. Without both public
-person and clothing URLs, the route returns the prepared visualization and
-labels it accordingly.
+Use either a public, consented full-body `DEMO_PERSON_IMAGE_URL` or keep an
+authorized PNG at `data/DEMO_PERSON_IMAGE.png`. When the URL is empty, the
+server uploads the local PNG to fal storage on the first live try-on request and
+caches its URL for the server process. The local identity image is ignored by
+Git. Prepared wardrobe artwork is intentionally local, so live try-on is most
+useful with a newly uploaded garment that fal storage has made public.
 
 ## Quality checks
 
@@ -142,6 +144,10 @@ npm audit
 The recommendation suite covers context normalization, availability and fit
 filters, outfit validity, deterministic ordering, feedback reranking, and the
 three differentiated recommendation labels.
+
+Live garment analysis and virtual try-on were verified on 2026-07-19. Request
+IDs, durations, inputs, and results are documented in
+[`LIVE_TEST_EVIDENCE.md`](./LIVE_TEST_EVIDENCE.md).
 
 ## Project structure
 
@@ -166,6 +172,8 @@ tests/
   processing URL. The upload UI discloses this before inference. Use
   non-sensitive images; this prototype does not implement deletion or retention
   controls.
+- The configured demo person image is also uploaded to fal storage for live
+  try-on. Keep it consented and non-sensitive; the local file is ignored by Git.
 - Material and comfort attributes are visual estimates and stay editable.
 - Fit is stored as garment-level feedback rather than body or weight tracking.
 - The virtual try-on is labeled as style visualization, never sizing or physical

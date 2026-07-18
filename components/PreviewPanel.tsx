@@ -102,6 +102,9 @@ export function PreviewPanel({
           {evidence.durationMs !== undefined && (
             <span>{(evidence.durationMs / 1000).toFixed(1)}s</span>
           )}
+          {evidence.note && (
+            <span className="evidence-strip__note">{evidence.note}</span>
+          )}
         </div>
       )}
     </section>

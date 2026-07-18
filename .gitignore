@@ -27,3 +27,6 @@ Thumbs.db
 
 # supplied event reference (kept locally, not part of the public app)
 /data/*.pdf
+
+# private/local try-on identity image (uploaded only during an authorized demo)
+/data/DEMO_PERSON_IMAGE.png

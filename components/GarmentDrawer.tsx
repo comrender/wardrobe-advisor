@@ -172,6 +172,17 @@ export function GarmentDrawer({ garment, onClose, onSave }: Props) {
           Fit belongs to the garment, not a body measurement. Change it any
           time.
         </p>
+        {draft.analysisEvidence && (
+          <div className="drawer-evidence">
+            <span>
+              {draft.analysisEvidence.mode === "live"
+                ? "Live fal analysis"
+                : "Prepared analysis"}
+            </span>
+            <code>{draft.analysisEvidence.requestId}</code>
+            <small>{draft.analysisEvidence.endpoint}</small>
+          </div>
+        )}
         <button
           className="button button--dark button--wide drawer-save"
           type="button"

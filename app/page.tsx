@@ -229,7 +229,15 @@ export default function Home() {
         .map((id) => wardrobe.find((garment) => garment.id === id))
         .filter(Boolean) as Garment[];
       const previewGarment =
-        selectedPieces.find((item) => item.category === "layer") ||
+        selectedPieces.find(
+          (item) =>
+            item.source === "fal" &&
+            typeof item.imageUrl === "string" &&
+            item.imageUrl.startsWith("http"),
+        ) ||
+        selectedPieces.find(
+          (item) => item.category === "layer" && item.imageUrl?.startsWith("http"),
+        ) ||
         selectedPieces.find((item) => item.category === "top");
 
       const response = await fetch("/api/try-on", {

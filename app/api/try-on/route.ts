@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 
 import {
   getFalClient,
@@ -15,6 +17,47 @@ export const runtime = "nodejs";
 const requestSchema = z.object({
   clothingImageUrl: z.string().optional(),
 });
+
+const globalWithPersonUpload = globalThis as typeof globalThis & {
+  closetContextPersonUpload?: Promise<string>;
+};
+
+async function resolvePersonImageUrl() {
+  if (isPublicImageUrl(process.env.DEMO_PERSON_IMAGE_URL)) {
+    return process.env.DEMO_PERSON_IMAGE_URL;
+  }
+
+  if (!globalWithPersonUpload.closetContextPersonUpload) {
+    globalWithPersonUpload.closetContextPersonUpload = (async () => {
+      const dataRoot = path.resolve(process.cwd(), "data");
+      const configuredPath =
+        process.env.DEMO_PERSON_IMAGE_PATH || "data/DEMO_PERSON_IMAGE.png";
+      const imagePath = path.resolve(process.cwd(), configuredPath);
+      const isInsideData =
+        imagePath === dataRoot || imagePath.startsWith(`${dataRoot}${path.sep}`);
+
+      if (!isInsideData || path.extname(imagePath).toLowerCase() !== ".png") {
+        throw new Error(
+          "DEMO_PERSON_IMAGE_PATH must point to a PNG inside the data directory.",
+        );
+      }
+
+      const bytes = await readFile(imagePath);
+      if (bytes.byteLength > 10 * 1024 * 1024) {
+        throw new Error("Demo person image must be under 10 MB.");
+      }
+
+      const personFile = new File(
+        [new Uint8Array(bytes)],
+        path.basename(imagePath),
+        { type: "image/png" },
+      );
+      return getFalClient().storage.upload(personFile);
+    })();
+  }
+
+  return globalWithPersonUpload.closetContextPersonUpload;
+}
 
 const fallback = (note: string, startedAt: number) => ({
   imageUrl: "/demo-results/creative-professional-preview.png",
@@ -47,20 +90,21 @@ export async function POST(request: Request) {
 
   try {
     const body = requestSchema.parse(await request.json());
-    const personImageUrl = process.env.DEMO_PERSON_IMAGE_URL;
 
     if (!hasFalKey()) {
       return NextResponse.json(
         fallback("Add FAL_KEY to enable live virtual try-on.", startedAt),
       );
     }
+
+    const personImageUrl = await resolvePersonImageUrl();
     if (
       !isFalHostedImageUrl(body.clothingImageUrl) ||
       !isPublicImageUrl(personImageUrl)
     ) {
       return NextResponse.json(
         fallback(
-          "Live try-on needs a trusted public person image and a fal-hosted garment upload; showing the prepared result.",
+          "Live try-on needs a trusted person image and a fal-hosted garment upload; showing the prepared result.",
           startedAt,
         ),
       );

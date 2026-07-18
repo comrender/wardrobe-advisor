@@ -1699,6 +1699,22 @@ footer {
   font-size: 8px;
 }
 
+.modal-evidence {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px 9px;
+  min-width: 0;
+  color: #7c847e;
+  font-size: 8px;
+}
+
+.modal-evidence > code {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  font-size: 7px;
+  text-overflow: ellipsis;
+}
+
 .modal__footer code {
   font-size: 7px;
 }
@@ -1853,6 +1869,32 @@ footer {
   background: #e5e2d9;
   font-size: 8px;
   line-height: 1.5;
+}
+
+.drawer-evidence {
+  display: grid;
+  gap: 4px;
+  margin: 13px 0;
+  padding: 11px;
+  overflow: hidden;
+  color: #617058;
+  border: 1px solid rgba(82, 111, 61, 0.16);
+  border-radius: 9px;
+  background: #e5edda;
+  font-size: 8px;
+}
+
+.drawer-evidence span {
+  font-weight: 800;
+}
+
+.drawer-evidence code,
+.drawer-evidence small {
+  overflow: hidden;
+  color: #6f796b;
+  font-size: 7px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .drawer-save {
@@ -2108,7 +2150,7 @@ footer {
     grid-template-columns: 1fr auto;
   }
 
-  .evidence-strip code {
+.evidence-strip code {
     grid-column: 1 / -1;
   }
 
@@ -2143,6 +2185,12 @@ footer {
     flex-direction: column;
     gap: 8px;
   }
+}
+
+.evidence-strip__note {
+  grid-column: 1 / -1;
+  color: #7c6658;
+  line-height: 1.45;
 }
 
 @media (prefers-reduced-motion: reduce) {

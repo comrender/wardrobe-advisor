@@ -26,6 +26,23 @@ The garment catalog uses original, code-native SVG shapes implemented in
 `components/GarmentArtwork.tsx`. Colors and garment records in
 `data/wardrobe.json` were created specifically for this prototype.
 
+## Live test garment
+
+- **File:** `data/demo-garments/ivory-linen-camp-shirt.png`
+- **Created:** 2026-07-19
+- **Method:** OpenAI built-in image generation
+- **Purpose:** Live fal garment analysis and virtual try-on testing
+- **Third-party references:** None
+
+Prompt:
+
+> Create a photorealistic catalog product image of one ivory linen-blend
+> short-sleeve camp-collar shirt, front-facing and fully visible, laid perfectly
+> flat on a clean warm-gray studio background. Show realistic linen weave,
+> subtle buttons, straight hem, soft even lighting, and generous padding. Exactly
+> one garment; no person, mannequin, hanger, accessories, packaging, logo, text,
+> label, watermark, or cropping.
+
 ## Event reference
 
 `data/Details _ fal x Sequoia 72-Hour Video Hackathon.pdf` is retained locally
