@@ -715,11 +715,11 @@ main {
 
 .context-panel {
   display: grid;
-  grid-template-columns: 0.72fr 1.28fr;
+  grid-template-columns: minmax(250px, 0.72fr) minmax(520px, 1.28fr);
   gap: 75px;
   width: min(1230px, calc(100% - 36px));
   margin: 25px auto;
-  padding: 74px max(46px, calc((100% - 1090px) / 2));
+  padding: 74px clamp(46px, 5vw, 70px);
   color: var(--white);
   border-radius: var(--radius-lg);
   background:
@@ -730,6 +730,7 @@ main {
 
 .context-panel__intro {
   align-self: start;
+  min-width: 0;
   padding-top: 12px;
 }
 
@@ -753,6 +754,7 @@ main {
 }
 
 .context-form {
+  min-width: 0;
   padding: 26px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 21px;
@@ -1210,7 +1212,7 @@ main {
   width: min(1230px, calc(100% - 36px));
   min-height: 660px;
   margin: 25px auto 100px;
-  padding: 65px max(46px, calc((100% - 1090px) / 2));
+  padding: 65px clamp(46px, 5vw, 70px);
   border-radius: var(--radius-lg);
   background:
     radial-gradient(circle at 18% 15%, rgba(220, 149, 109, 0.2), transparent 17rem),
