@@ -690,7 +690,9 @@ main {
 }
 
 .garment-artwork--image {
+  position: relative;
   padding: 0;
+  overflow: hidden;
   background: #f0eee6;
 }
 

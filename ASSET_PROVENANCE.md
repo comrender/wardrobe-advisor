@@ -20,11 +20,18 @@ Prompt:
 > clothing construction. No logos, text, watermark, extra people, or cropped
 > head or feet. Do not imply sizing or exact fit prediction.
 
-## Wardrobe artwork
+## Wardrobe photos and fallback artwork
 
-The garment catalog uses original, code-native SVG shapes implemented in
-`components/GarmentArtwork.tsx`. Colors and garment records in
-`data/wardrobe.json` were created specifically for this prototype.
+- **Source:** User-supplied files in `data/pdp garment/`
+- **Files used:** The 11 top-level garment and shoe photos only
+- **Excluded:** Every file under `data/pdp garment/old/`
+- **Web copies:** `public/wardrobe-photos/*.webp`
+- **Preparation:** WebP compression only; original composition, room context,
+  lighting, and imperfect user-shot framing are preserved
+- **Purpose:** Prepared wardrobe cards, outfit thumbnails, and garment details
+
+`components/GarmentArtwork.tsx` retains the original code-native SVG artwork as
+a fallback for any new garment record that does not have a photo.
 
 ## Live test garment
 

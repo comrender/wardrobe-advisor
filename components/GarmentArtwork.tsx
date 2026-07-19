@@ -23,9 +23,14 @@ export function GarmentArtwork({ garment, compact = false }: Props) {
         }`}
         style={style}
       >
-        {/* User-selected and fal-hosted images are intentionally rendered directly. */}
+        {/* User-provided and fal-hosted images keep their original framing. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={garment.imageUrl} alt="" />
+        <img
+          src={garment.imageUrl}
+          alt=""
+          loading={compact ? "eager" : "lazy"}
+          decoding="async"
+        />
       </div>
     );
   }

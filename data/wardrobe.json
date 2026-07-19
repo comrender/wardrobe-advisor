@@ -2,6 +2,7 @@
   {
     "id": "ivory-camp-shirt",
     "name": "Ivory camp shirt",
+    "imageUrl": "/wardrobe-photos/Ivory_camp%20shirt.webp",
     "category": "top",
     "subcategory": "camp-collar shirt",
     "colors": ["ivory"],
@@ -21,6 +22,7 @@
   {
     "id": "sky-oxford-shirt",
     "name": "Sky oxford shirt",
+    "imageUrl": "/wardrobe-photos/Sky_oxford%20shirt.webp",
     "category": "top",
     "subcategory": "button-down shirt",
     "colors": ["sky blue"],
@@ -40,6 +42,7 @@
   {
     "id": "clay-knit-polo",
     "name": "Clay knit polo",
+    "imageUrl": "/wardrobe-photos/Clay_knit%20polo.webp",
     "category": "top",
     "subcategory": "knit polo",
     "colors": ["clay"],
@@ -59,6 +62,7 @@
   {
     "id": "cobalt-pleat-top",
     "name": "Cobalt pleat top",
+    "imageUrl": "/wardrobe-photos/Cobalt_pleat%20top.webp",
     "category": "top",
     "subcategory": "sleeveless structured top",
     "colors": ["cobalt"],
@@ -78,6 +82,7 @@
   {
     "id": "navy-wide-trousers",
     "name": "Navy wide trousers",
+    "imageUrl": "/wardrobe-photos/Navy_wide%20trousers.webp",
     "category": "bottom",
     "subcategory": "wide-leg tailored trousers",
     "colors": ["navy"],
@@ -97,6 +102,7 @@
   {
     "id": "stone-relaxed-trousers",
     "name": "Stone relaxed trousers",
+    "imageUrl": "/wardrobe-photos/Stone_relaxed%20trousers.webp",
     "category": "bottom",
     "subcategory": "relaxed trousers",
     "colors": ["stone"],
@@ -116,6 +122,7 @@
   {
     "id": "olive-pleat-shorts",
     "name": "Olive pleat shorts",
+    "imageUrl": "/wardrobe-photos/Olive_pleat%20shorts.webp",
     "category": "bottom",
     "subcategory": "tailored shorts",
     "colors": ["olive"],
@@ -135,6 +142,7 @@
   {
     "id": "sage-overshirt",
     "name": "Sage overshirt",
+    "imageUrl": "/wardrobe-photos/Sage_overshirt.webp",
     "category": "layer",
     "subcategory": "lightweight overshirt",
     "colors": ["sage"],
@@ -154,6 +162,7 @@
   {
     "id": "charcoal-blazer",
     "name": "Charcoal soft blazer",
+    "imageUrl": "/wardrobe-photos/Charcoal_soft%20blazer.webp",
     "category": "layer",
     "subcategory": "unstructured blazer",
     "colors": ["charcoal"],
@@ -173,6 +182,7 @@
   {
     "id": "black-loafers",
     "name": "Black soft loafers",
+    "imageUrl": "/wardrobe-photos/Black_soft%20loafers.webp",
     "category": "shoes",
     "subcategory": "leather loafers",
     "colors": ["black"],
@@ -192,6 +202,7 @@
   {
     "id": "white-trainers",
     "name": "White leather trainers",
+    "imageUrl": "/wardrobe-photos/White_leather%20trainers.webp",
     "category": "shoes",
     "subcategory": "minimal trainers",
     "colors": ["white"],

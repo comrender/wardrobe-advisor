@@ -203,10 +203,12 @@ tests/
 
 ## Asset provenance
 
-The wardrobe records and code-native garment illustrations were created for this
-prototype. The prepared preview is an original AI-generated image created for
-the project on 2026-07-18 and depicts a fictional person. No employer, client,
-brand, or third-party fashion assets are used. See
+The prepared catalog uses the user-supplied wardrobe photos under
+`data/pdp garment/`, excluding the `old` subfolder. Lightweight WebP copies keep
+the original room context and imperfect user-shot framing. Code-native garment
+illustrations remain available as a fallback for items without a photo. The
+prepared preview is an original AI-generated image created for the project on
+2026-07-18 and depicts a fictional person. See
 [`ASSET_PROVENANCE.md`](./ASSET_PROVENANCE.md).
 
 ## Scope and limitations
