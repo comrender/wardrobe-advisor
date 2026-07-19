@@ -334,39 +334,40 @@ main {
 
 .hero__story {
   display: grid;
-  grid-template-columns: 1fr auto;
   align-self: center;
+  gap: 4px;
   margin-top: -5px;
 }
 
-.story-card {
-  position: relative;
-  min-height: 150px;
-  padding: 21px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.055);
-  backdrop-filter: blur(12px);
+.story-item {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-.story-card svg {
-  position: absolute;
-  top: 21px;
-  right: 21px;
+.story-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
   color: rgba(255, 255, 255, 0.44);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.055);
 }
 
-.story-card strong {
+.story-item strong {
   display: block;
-  margin: 33px 0 7px;
-  font-family: Iowan Old Style, Baskerville, "Times New Roman", serif;
-  font-size: 19px;
-  font-weight: 500;
-  letter-spacing: -0.025em;
+  margin: 6px 0 4px;
+  font-size: 15px;
+  font-weight: 720;
+  letter-spacing: -0.015em;
 }
 
-.story-card p {
+.story-item p {
   margin-bottom: 0;
   color: rgba(255, 255, 255, 0.55);
   font-size: 11px;
@@ -381,44 +382,19 @@ main {
   text-transform: uppercase;
 }
 
-.story-connector {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  color: rgba(255, 255, 255, 0.34);
-  font-family: Georgia, serif;
-  font-size: 20px;
+.story-item--solution {
+  border-bottom: 0;
 }
 
-.story-card--solution {
-  grid-column: 1 / -1;
-  margin-top: 12px;
+.story-item--solution .story-icon {
   color: var(--ink);
   border-color: transparent;
   background: var(--accent);
-  transform: translateX(22px);
+  box-shadow: 0 8px 24px rgba(223, 255, 104, 0.1);
 }
 
-.story-card--solution .story-step,
-.story-card--solution p {
-  color: rgba(23, 32, 28, 0.62);
-}
-
-.story-card--solution svg {
-  color: var(--ink);
-}
-
-.story-card--solution strong {
-  font-size: 22px;
-}
-
-.story-connector--answer {
-  grid-column: 1 / -1;
-  width: 100%;
-  height: 28px;
-  margin-bottom: -8px;
-  transform: rotate(90deg);
+.story-item--solution strong {
+  color: var(--accent);
 }
 
 .hero__proof {
@@ -2172,12 +2148,15 @@ footer {
     flex-direction: column;
   }
 
-  .story-card {
-    min-height: 165px;
+  .story-item {
+    grid-template-columns: 44px 1fr;
+    gap: 13px;
+    padding: 15px 0;
   }
 
-  .story-card--solution {
-    transform: none;
+  .story-icon {
+    width: 42px;
+    height: 42px;
   }
 
   .hero__proof span {

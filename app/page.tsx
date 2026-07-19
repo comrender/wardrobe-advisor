@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowDown,
+  BrainCircuit,
   Check,
   CloudSun,
   RotateCcw,
-  ScanSearch,
-  Sparkles,
-  WandSparkles,
+  Shirt,
+  ShoppingBag,
 } from "lucide-react";
 
 import demoContextJson from "@/data/demo-context.json";
@@ -307,30 +307,39 @@ export default function Home() {
         </div>
 
         <div className="hero__story" aria-label="Product story">
-          <div className="story-card story-card--failed">
-            <span className="story-step">01 · Buy it</span>
-            <ScanSearch size={22} />
-            <strong>You find something you love.</strong>
-            <p>Then it sits at the back of the wardrobe.</p>
-          </div>
-          <div className="story-connector">
-            <span>+</span>
-          </div>
-          <div className="story-card story-card--failed">
-            <span className="story-step">02 · Forget it</span>
-            <WandSparkles size={22} />
-            <strong>You buy something similar.</strong>
-            <p>Another sale. Another near-duplicate. More clothes, less use.</p>
-          </div>
-          <div className="story-connector story-connector--answer">
-            <span>→</span>
-          </div>
-          <div className="story-card story-card--solution">
-            <span className="story-step">03 · Wardrobe Advisor</span>
-            <Sparkles size={22} />
-            <strong>One photo. A wardrobe that remembers.</strong>
-            <p>Get outfit ideas from what you already own.</p>
-          </div>
+          <article className="story-item">
+            <span className="story-icon" aria-hidden="true">
+              <Shirt size={21} />
+            </span>
+            <div>
+              <span className="story-step">01 · Open your wardrobe</span>
+              <strong>“I have nothing to wear.”</strong>
+              <p>A full wardrobe can still feel like no choice at all.</p>
+            </div>
+          </article>
+          <article className="story-item">
+            <span className="story-icon" aria-hidden="true">
+              <ShoppingBag size={21} />
+            </span>
+            <div>
+              <span className="story-step">02 · Buy more</span>
+              <strong>You already own something similar.</strong>
+              <p>You simply forgot it was there.</p>
+            </div>
+          </article>
+          <article className="story-item story-item--solution">
+            <span className="story-icon" aria-hidden="true">
+              <BrainCircuit size={21} />
+            </span>
+            <div>
+              <span className="story-step">03 · Wardrobe Advisor</span>
+              <strong>Let your wardrobe remember.</strong>
+              <p>
+                Tracks what you own, suggests what to wear, and flags what may
+                be ready to sell.
+              </p>
+            </div>
+          </article>
         </div>
 
         <div className="hero__proof">
