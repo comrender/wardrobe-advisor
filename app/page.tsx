@@ -258,13 +258,13 @@ export default function Home() {
   return (
     <main>
       <header className="site-header">
-        <a className="brand" href="#top" aria-label="Closet Context home">
+        <a className="brand" href="#top" aria-label="Wardrobe Advisor home">
           <span className="brand-mark">
             <i />
             <i />
           </span>
           <span>
-            <b>Closet</b> Context
+            <b>Wardrobe</b> Advisor
           </span>
         </a>
         <nav aria-label="Primary navigation">
@@ -281,25 +281,26 @@ export default function Home() {
       <section className="hero" id="top">
         <div className="hero__copy">
           <p className="hero-kicker">
-            <span>fal x Sequoia · Developer Track</span>
-            <span className="live-dot">Prototype</span>
+            <span>Your wardrobe, remembered</span>
+            <span className="live-dot">Working prototype</span>
           </p>
           <h1>
-            The answer is already
+            “I have nothing
             <br />
-            <em>in your closet.</em>
+            <em>to wear.”</em>
           </h1>
           <p className="hero-lede">
-            A wardrobe that understands what you own, what fits now, and what
-            your actual day requires.
+            Sounds familiar? Great clothes disappear into the back of the
+            wardrobe. Wardrobe Advisor remembers what you own and helps you
+            wear it more.
           </p>
           <div className="hero__actions">
             <a className="button button--accent" href="#context">
-              Dress for today
+              Ask my wardrobe
               <span aria-hidden="true">↗</span>
             </a>
             <a className="text-link" href="#wardrobe">
-              Explore demo wardrobe
+              See how it works
               <ArrowDown size={14} />
             </a>
           </div>
@@ -307,47 +308,47 @@ export default function Home() {
 
         <div className="hero__story" aria-label="Product story">
           <div className="story-card story-card--failed">
-            <span className="story-step">01 · The catalog</span>
+            <span className="story-step">01 · Buy it</span>
             <ScanSearch size={22} />
-            <strong>“Everything is organized.”</strong>
-            <p>But it still leaves the decision to you.</p>
+            <strong>You find something you love.</strong>
+            <p>Then it sits at the back of the wardrobe.</p>
           </div>
           <div className="story-connector">
             <span>+</span>
           </div>
           <div className="story-card story-card--failed">
-            <span className="story-step">02 · Generic stylist</span>
+            <span className="story-step">02 · Forget it</span>
             <WandSparkles size={22} />
-            <strong>“Buy a linen blazer.”</strong>
-            <p>Good idea. You just do not own it.</p>
+            <strong>You buy something similar.</strong>
+            <p>Another sale. Another near-duplicate. More clothes, less use.</p>
           </div>
           <div className="story-connector story-connector--answer">
             <span>→</span>
           </div>
           <div className="story-card story-card--solution">
-            <span className="story-step">03 · Closet Context</span>
+            <span className="story-step">03 · Wardrobe Advisor</span>
             <Sparkles size={22} />
-            <strong>What I own + what today needs.</strong>
-            <p>Three grounded looks, ready to wear.</p>
+            <strong>One photo. A wardrobe that remembers.</strong>
+            <p>Get outfit ideas from what you already own.</p>
           </div>
         </div>
 
         <div className="hero__proof">
           <span>
-            <b>8</b>
-            pieces to start
+            <b>1 photo</b>
+            per item
           </span>
           <span>
-            <b>&lt;10s</b>
-            daily decision
+            <b>0 skills</b>
+            needed
           </span>
           <span>
-            <b>1 tap</b>
-            to teach fit
+            <b>3 outfits</b>
+            for today
           </span>
           <span>
-            <b>0</b>
-            invented items
+            <b>Only yours</b>
+            no invented clothes
           </span>
         </div>
       </section>
@@ -374,15 +375,15 @@ export default function Home() {
         <div className="section-heading">
           <div>
             <p className="eyebrow">03 · Recommendations</p>
-            <h2>Only outfits you can actually wear.</h2>
+            <h2>Wear what you already own.</h2>
             <p>
-              Each score traces back to weather, occasion, color, intent and
-              completeness.
+              Wardrobe Advisor finds three outfits from clothes that are
+              available and right for your day.
             </p>
           </div>
           <span className="engine-badge">
             <Check size={14} />
-            Deterministic scoring
+            Uses only your wardrobe
           </span>
         </div>
 
@@ -463,12 +464,58 @@ export default function Home() {
         onGenerate={() => void generatePreview()}
       />
 
+      <section className="future-section section-shell" id="future">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">05 · What a full wardrobe unlocks</p>
+            <h2>Know what to wear. Know what not to buy.</h2>
+            <p>
+              Once your wardrobe is in one place, every purchase can start with
+              a better question: do I already own something like this?
+            </p>
+          </div>
+        </div>
+
+        <div className="future-grid">
+          <article className="future-card">
+            <span>01</span>
+            <h3>Remember every purchase</h3>
+            <p>
+              The sale dress from last year is still in your wardrobe—even when
+              it is not in your memory.
+            </p>
+          </article>
+          <article className="future-card">
+            <span>02</span>
+            <h3>Spot repeats before you shop</h3>
+            <p>
+              See similar colors, cuts and categories before another
+              near-duplicate comes home.
+            </p>
+          </article>
+          <article className="future-card">
+            <span>03</span>
+            <h3>Keep, sell or replace with purpose</h3>
+            <p>
+              Use wear and fit feedback to decide what earns space and what can
+              move on.
+            </p>
+          </article>
+        </div>
+
+        <p className="future-note">
+          <b>Today:</b> this prototype catalogs garments and suggests outfits
+          for your plans. Duplicate checks, resale advice and shopping guidance
+          are the next layer built on the same wardrobe record.
+        </p>
+      </section>
+
       <section className="closing-statement">
-        <p className="eyebrow eyebrow--light">Closet Context</p>
+        <p className="eyebrow eyebrow--light">Wardrobe Advisor</p>
         <h2>
-          Photograph clothes once.
+          Remember what you own.
           <br />
-          Use them better every day.
+          Wear more. Buy less.
         </h2>
         <a className="button button--accent" href="#top">
           Run the demo again <span aria-hidden="true">↑</span>
@@ -476,7 +523,7 @@ export default function Home() {
       </section>
 
       <footer>
-        <span>Built with fal vision + virtual try-on</span>
+        <span>Wardrobe Advisor · Built with fal vision + virtual try-on</span>
         <span>User-controlled estimates · No body inference</span>
       </footer>
 

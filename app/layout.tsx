@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Closet Context — Your wardrobe, ready for today",
+  title: "Wardrobe Advisor — Remember what you own",
   description:
-    "A context-aware wardrobe agent built for the fal x Sequoia hackathon.",
+    "Turn simple wardrobe photos into outfit ideas for today—and smarter decisions about what to buy next.",
 };
 
 export default function RootLayout({

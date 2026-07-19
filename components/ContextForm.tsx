@@ -38,13 +38,13 @@ export function ContextForm({
     <section className="context-panel" id="context">
       <div className="context-panel__intro">
         <p className="eyebrow eyebrow--light">02 · Today&apos;s context</p>
-        <h2>Tell your closet what today requires.</h2>
+        <h2>Tell us about your day.</h2>
         <p>
-          Weather, plans and intent become explicit constraints you can inspect.
+          Weather, plans and how you want to feel become simple wardrobe rules.
         </p>
         <button className="preset-button" type="button" onClick={onPreset}>
           <Sparkles size={15} />
-          Load hackathon demo
+          Load example day
         </button>
       </div>
 
@@ -112,7 +112,9 @@ export function ContextForm({
         </label>
 
         <div className="constraint-box">
-          <span className="constraint-box__label">Interpreted constraints</span>
+          <span className="constraint-box__label">
+            What Wardrobe Advisor understood
+          </span>
           <div className="constraint-chips">
             {chips.map((chip) => (
               <span key={chip}>{chip}</span>
@@ -126,7 +128,7 @@ export function ContextForm({
           onClick={onRecommend}
           disabled={loading}
         >
-          {loading ? "Reading your wardrobe…" : "Find what works today"}
+          {loading ? "Reading your wardrobe…" : "Find an outfit"}
           <span aria-hidden="true">↗</span>
         </button>
       </div>

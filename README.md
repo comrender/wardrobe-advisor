@@ -1,15 +1,16 @@
-# Closet Context
+# Wardrobe Advisor
 
-> **Your wardrobe, ready for today.**
+> **Remember what you own. Wear more. Buy less.**
 
-Closet Context is a context-aware wardrobe agent built for the fal x Sequoia
+Wardrobe Advisor is a context-aware wardrobe agent built for the fal x Sequoia
 Developer Track. It starts with a small set of clothes the user already wears,
 turns weather plus an event into explicit constraints, ranks complete outfits,
 and previews the selected direction with fal.ai.
 
-The core product insight is simple: a catalog knows what you own, and a generic
-stylist knows what looks good, but neither reliably answers what works from your
-wardrobe for your actual day.
+The core product insight is simple: people buy clothes they love, forget what
+they own, and often buy something similar again. Wardrobe Advisor remembers the
+wardrobe, answers what works for today, and creates the foundation for smarter
+keep, sell, and shopping decisions.
 
 ## The demo loop
 
@@ -30,7 +31,7 @@ Prepared scenario:
 
 ## Why the recommendation is inspectable
 
-Closet Context uses AI for perception and visualization, then deterministic code
+Wardrobe Advisor uses AI for perception and visualization, then deterministic code
 for combination and ranking.
 
 ```mermaid
@@ -62,7 +63,8 @@ light layer when indoor air conditioning is part of the context.
 
 ## Friction controls demonstrated
 
-- **Small closet activation:** the UI says eight useful garments are enough.
+- **Start small:** the UI asks for one simple garment photo and lets the
+  wardrobe grow over time.
 - **Editable AI metadata:** material, color, warmth, breathability, and formality
   remain user-controlled estimates.
 - **Fit and availability:** each garment can be available, in laundry, inactive,

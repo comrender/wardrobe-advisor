@@ -1,25 +1,24 @@
-# Closet Context — 2-minute demo script
+# Wardrobe Advisor — 2-minute demo script
 
 ## 0:00–0:15 — Problem
 
 “Every morning, people stand in front of wardrobes full of clothes and still
 say, ‘I have nothing to wear.’”
 
-“A digital catalog organizes everything, but still leaves the decision to you.
-A generic AI stylist gives good advice—but often recommends something you do not
-own.”
+“We buy clothes we love, forget them at the back of the wardrobe, then bring
+home something similar. More clothes, but not more use.”
 
 ## 0:15–0:27 — Insight
 
-“A catalog knows what I own. A stylist knows what looks good. Closet Context
-connects both to what my actual day requires.”
+“Wardrobe Advisor remembers what I own and connects it to what my actual day
+requires.”
 
 ## 0:27–0:48 — Progressive wardrobe
 
 Show the prepared wardrobe.
 
-“I do not need to photograph my entire closet. Eight pieces are enough to start,
-and the wardrobe grows gradually.”
+“I take one simple photo of a shirt, dress, or pair of shoes. I do not need a
+studio or photography skills, and I can add the rest over time.”
 
 Open one garment:
 
@@ -39,8 +38,8 @@ Load the hackathon preset.
 “Today is 35°C. I have a client design review, a 20-minute walk, and strong
 office air conditioning. I want creative, but professional.”
 
-“Closet Context turns that into explicit constraints instead of hiding the logic
-inside a chat response.”
+“Wardrobe Advisor turns that into visible wardrobe rules instead of hiding the
+logic inside a chat response.”
 
 ## 1:08–1:33 — Recommendations
 
@@ -84,6 +83,7 @@ instead of pretending a live model ran.”
 
 ## 1:52–2:00 — Close
 
-“The answer was not another piece of clothing. It was already in my closet.”
+“Once Wardrobe Advisor remembers the full wardrobe, it can also help spot repeat
+purchases and guide what to keep, sell, or replace.”
 
-“Photograph clothes once. Use them better every day.”
+“Remember what you own. Wear more. Buy less.”

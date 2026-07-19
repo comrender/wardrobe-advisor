@@ -33,11 +33,11 @@ export function PreviewPanel({
   return (
     <section className="preview-panel" id="preview">
       <div className="preview-panel__copy">
-        <p className="eyebrow">04 · Visual payoff</p>
-        <h2>See the idea—not a sizing promise.</h2>
+        <p className="eyebrow">04 · Preview one item</p>
+        <h2>See it before you get dressed.</h2>
         <p>
-          fal applies one selected top or light layer to the demo person. The
-          remaining pieces stay visible as recommendation context.
+          The preview puts one selected top or light layer on the demo person.
+          The rest of the outfit stays as a recommendation.
         </p>
 
         <div className="preview-selection">

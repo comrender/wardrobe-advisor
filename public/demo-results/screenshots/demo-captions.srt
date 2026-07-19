@@ -1,6 +1,6 @@
 1
 00:00:00,000 --> 00:00:15,000
-Closet Context: start with an 8–12 piece wardrobe you already own.
+Wardrobe Advisor remembers what you own, so you can wear more and buy less.
 
 2
 00:00:15,000 --> 00:00:40,000

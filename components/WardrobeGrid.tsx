@@ -40,10 +40,10 @@ export function WardrobeGrid({ garments, onAdd, onSelect }: Props) {
       <div className="section-heading">
         <div>
           <p className="eyebrow">01 · Your wardrobe</p>
-          <h2>Start with what you reach for.</h2>
+          <h2>Photograph one item. Start small.</h2>
           <p>
-            Eight pieces are enough to get value. Add the rest only when it
-            helps.
+            Take a clear picture of a shirt, dress or pair of shoes. No studio
+            or photography skills needed. Add the rest when you have time.
           </p>
         </div>
         <div className="section-heading__actions">
@@ -53,7 +53,7 @@ export function WardrobeGrid({ garments, onAdd, onSelect }: Props) {
           </span>
           <button className="button button--dark" type="button" onClick={onAdd}>
             <Plus size={16} />
-            Add a piece
+            Add one item
           </button>
         </div>
       </div>
