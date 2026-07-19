@@ -33,6 +33,15 @@ Prompt:
 `components/GarmentArtwork.tsx` retains the original code-native SVG artwork as
 a fallback for any new garment record that does not have a photo.
 
+## Landing workflow photo
+
+- **Source:** User-supplied
+  `data/pdp garment/landing/1_taking_photo.jpg`
+- **Web copy:** `public/landing/1_taking_photo.jpg`
+- **Preparation:** Direct copy; no crop, retouching, or recomposition
+- **Purpose:** Full-width transition from the product story to the prepared
+  wardrobe
+
 ## Live test garment
 
 - **File:** `data/demo-garments/ivory-linen-camp-shirt.png`

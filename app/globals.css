@@ -433,6 +433,18 @@ main {
   text-transform: none;
 }
 
+.landing-photo {
+  width: 100%;
+  overflow: hidden;
+  background: #d8d3c8;
+}
+
+.landing-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .section-shell {
   width: min(1160px, calc(100% - 72px));
   margin: 0 auto;

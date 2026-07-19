@@ -362,6 +362,19 @@ export default function Home() {
         </div>
       </section>
 
+      <section
+        className="landing-photo"
+        aria-label="Photographing a wardrobe item"
+      >
+        {/* User-supplied workflow photo; its original framing is preserved. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/landing/1_taking_photo.jpg"
+          alt="A person photographing a blazer laid on a bed"
+          decoding="async"
+        />
+      </section>
+
       <WardrobeGrid
         garments={wardrobe}
         onAdd={() => setUploadOpen(true)}
