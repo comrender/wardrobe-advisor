@@ -7,6 +7,7 @@ import {
   scoreOutfit,
 } from "../lib/scoring";
 import { selectPreviewGarment } from "../lib/preview";
+import { weatherConditionFromCode } from "../lib/weather";
 import type { Garment, Outfit } from "../lib/types";
 
 const wardrobe = wardrobeJson as Garment[];
@@ -235,5 +236,15 @@ describe("single-garment preview selection", () => {
         [uploaded, ...wardrobe],
       )?.id,
     ).toBe(uploaded.id);
+  });
+});
+
+describe("automatic weather context", () => {
+  it("turns WMO weather codes into simple wardrobe language", () => {
+    expect(weatherConditionFromCode(0)).toBe("Sunny");
+    expect(weatherConditionFromCode(2)).toBe("Partly cloudy");
+    expect(weatherConditionFromCode(61)).toBe("Rain");
+    expect(weatherConditionFromCode(80)).toBe("Showers");
+    expect(weatherConditionFromCode(95)).toBe("Stormy");
   });
 });

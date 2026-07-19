@@ -1,6 +1,14 @@
 "use client";
 
-import { LoaderCircle, Play, ShieldCheck, WandSparkles } from "lucide-react";
+import { useRef } from "react";
+import {
+  Camera,
+  LoaderCircle,
+  Play,
+  ShieldCheck,
+  UserRound,
+  WandSparkles,
+} from "lucide-react";
 
 import type { FalEvidence, Garment, Outfit } from "@/lib/types";
 
@@ -10,7 +18,10 @@ type Props = {
   previewGarment: Garment | null;
   imageUrl: string;
   evidence: FalEvidence | null;
+  personImageUrl: string;
+  personImageName: string;
   loading: boolean;
+  onPersonImageSelect: (file: File) => void;
   onGenerate: () => void;
 };
 
@@ -20,9 +31,13 @@ export function PreviewPanel({
   previewGarment,
   imageUrl,
   evidence,
+  personImageUrl,
+  personImageName,
   loading,
+  onPersonImageSelect,
   onGenerate,
 }: Props) {
+  const selfieInputRef = useRef<HTMLInputElement>(null);
   const names = outfit
     ? outfit.garmentIds
         .map((id) => garments.find((garment) => garment.id === id)?.name)
@@ -36,8 +51,8 @@ export function PreviewPanel({
         <p className="eyebrow">04 · Preview one item</p>
         <h2>See it before you get dressed.</h2>
         <p>
-          The preview puts one selected top or light layer on the demo person.
-          The rest of the outfit stays as a recommendation.
+          Add a selfie to see one selected top or light layer on you. Without
+          one, the demo person is used.
         </p>
 
         <div className="preview-selection">
@@ -49,6 +64,44 @@ export function PreviewPanel({
               Single-garment try-on: {previewGarment.name}
             </small>
           )}
+        </div>
+
+        <div className={`selfie-upload${personImageUrl ? " has-image" : ""}`}>
+          <div className="selfie-upload__thumb">
+            {personImageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={personImageUrl} alt="Selected selfie" />
+            ) : (
+              <UserRound size={22} />
+            )}
+          </div>
+          <div className="selfie-upload__copy">
+            <strong>{personImageName || "Add your selfie"}</strong>
+            <span>
+              {personImageUrl
+                ? "Ready—uploaded only when you choose Preview."
+                : "Front-facing works best. JPG, PNG or WebP."}
+            </span>
+          </div>
+          <button
+            className="selfie-upload__button"
+            type="button"
+            onClick={() => selfieInputRef.current?.click()}
+          >
+            <Camera size={14} />
+            {personImageUrl ? "Replace" : "Upload"}
+          </button>
+          <input
+            ref={selfieInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) onPersonImageSelect(file);
+              event.target.value = "";
+            }}
+            aria-label="Upload a selfie for the outfit preview"
+          />
         </div>
 
         <button
@@ -65,7 +118,8 @@ export function PreviewPanel({
           ) : (
             <>
               <WandSparkles size={16} />
-              Preview {previewGarment?.name || "selected top"} with fal
+              Preview {previewGarment?.name || "selected top"}{" "}
+              {personImageUrl ? "on my selfie" : "with fal"}
             </>
           )}
         </button>
@@ -92,12 +146,21 @@ export function PreviewPanel({
               Video-ready
             </span>
           </>
+        ) : personImageUrl ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={personImageUrl} alt="Your selfie ready for preview" />
+            <span className="preview-stage__badge">Selfie ready</span>
+            <span className="preview-stage__prompt">
+              Choose Preview to see the selected garment on you
+            </span>
+          </>
         ) : (
           <div className="preview-empty">
             <WandSparkles size={28} />
             <strong>Your single-garment preview appears here.</strong>
             <span>
-              Choose an outfit, then visualize its selected top or light layer.
+              Add a selfie or use the demo person, then create your preview.
             </span>
           </div>
         )}

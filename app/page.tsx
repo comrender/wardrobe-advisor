@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   BrainCircuit,
@@ -57,7 +57,11 @@ export default function Home() {
     null,
   );
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [personImageFile, setPersonImageFile] = useState<File | null>(null);
+  const [personImageUrl, setPersonImageUrl] = useState("");
   const [toast, setToast] = useState("");
+  const latestContextRef = useRef(context);
+  latestContextRef.current = context;
 
   const selectedOutfit = useMemo(
     () =>
@@ -113,6 +117,10 @@ export default function Home() {
     },
     [context, feedback, wardrobe],
   );
+  const runRecommendationsRef = useRef(runRecommendations);
+  useEffect(() => {
+    runRecommendationsRef.current = runRecommendations;
+  }, [runRecommendations]);
 
   useEffect(() => {
     void runRecommendations(initialWardrobe, demoContext, []);
@@ -126,6 +134,25 @@ export default function Home() {
     return () => clearTimeout(timeout);
   }, [toast]);
 
+  useEffect(
+    () => () => {
+      if (personImageUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(personImageUrl);
+      }
+    },
+    [personImageUrl],
+  );
+
+  const applyDetectedWeather = useCallback(
+    (weather: Pick<ContextInput, "temperatureC" | "condition">) => {
+      const nextContext = { ...latestContextRef.current, ...weather };
+      latestContextRef.current = nextContext;
+      setContext(nextContext);
+      void runRecommendationsRef.current(undefined, nextContext);
+    },
+    [],
+  );
+
   const resetDemo = () => {
     setWardrobe(initialWardrobe);
     setContext(demoContext);
@@ -133,6 +160,8 @@ export default function Home() {
     setFeedback([]);
     setPreviewImageUrl("");
     setPreviewEvidence(null);
+    setPersonImageFile(null);
+    setPersonImageUrl("");
     setSelectedGarment(null);
     void runRecommendations(initialWardrobe, demoContext, []);
     setToast("Demo wardrobe and context restored.");
@@ -230,19 +259,20 @@ export default function Home() {
     if (!selectedOutfit || !previewGarment) return;
     setPreviewLoading(true);
     try {
+      const body = new FormData();
+      body.set("clothingImageUrl", previewGarment.imageUrl || "");
+      if (personImageFile) body.set("personImage", personImageFile);
       const response = await fetch("/api/try-on", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          clothingImageUrl: previewGarment?.imageUrl,
-        }),
+        body,
       });
       const data = (await response.json()) as {
+        error?: string;
         imageUrl?: string;
         evidence?: FalEvidence;
       };
-      if (!data.imageUrl || !data.evidence) {
-        throw new Error("Preview result was unavailable.");
+      if (!response.ok || !data.imageUrl || !data.evidence) {
+        throw new Error(data.error || "Preview result was unavailable.");
       }
       setPreviewImageUrl(data.imageUrl);
       setPreviewEvidence(data.evidence);
@@ -253,6 +283,23 @@ export default function Home() {
     } finally {
       setPreviewLoading(false);
     }
+  };
+
+  const selectPersonImage = (file: File) => {
+    const supported = ["image/jpeg", "image/png", "image/webp"];
+    if (!supported.includes(file.type)) {
+      setToast("Choose a JPG, PNG or WebP selfie.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setToast("Choose a selfie smaller than 10 MB.");
+      return;
+    }
+    setPersonImageFile(file);
+    setPersonImageUrl(URL.createObjectURL(file));
+    setPreviewImageUrl("");
+    setPreviewEvidence(null);
+    setToast("Selfie ready. Choose Preview when you are happy with the outfit.");
   };
 
   return (
@@ -385,11 +432,13 @@ export default function Home() {
         value={context}
         normalized={normalizeContext(context)}
         onChange={setContext}
+        onWeatherDetected={applyDetectedWeather}
         onPreset={() => {
           setContext(demoContext);
           setNormalized(normalizeContext(demoContext));
         }}
         onRecommend={() => void runRecommendations()}
+        onNotice={setToast}
         loading={loadingRecommendations}
       />
 
@@ -482,7 +531,10 @@ export default function Home() {
         previewGarment={previewGarment}
         imageUrl={previewImageUrl}
         evidence={previewEvidence}
+        personImageUrl={personImageUrl}
+        personImageName={personImageFile?.name || ""}
         loading={previewLoading}
+        onPersonImageSelect={selectPersonImage}
         onGenerate={() => void generatePreview()}
       />
 
