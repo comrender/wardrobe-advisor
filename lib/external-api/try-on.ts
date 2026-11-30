@@ -32,6 +32,21 @@ import {
   type PaidRequestStage,
 } from "../server-diagnostics";
 
+const TRY_ON_MODEL = "google/nano-banana-2.1/edit";
+const EDIT_SETTINGS = {
+  prompt: [
+    "Use image 1 as the base portrait and dress the person in the exact garment from image 2.",
+    "Replace the corresponding garment. For an outer layer, wear it over the existing top.",
+    "Match the garment's cut, construction, fabric texture, color and details with natural drape.",
+    "Preserve the person's face, gaze, hair, body, pose, other clothing, carried items, surroundings and lighting.",
+    "Keep the original framing and aspect ratio of image 1. Return one photorealistic image.",
+  ].join(" "),
+  num_images: 1,
+  resolution: "2K",
+  aspect_ratio: "auto",
+  output_format: "png",
+} as const;
+
 const requestSchema = z.object({
   clothingImageUrl: z.string().max(2_048).optional(),
 });
@@ -64,7 +79,7 @@ const fallback = (note: string, startedAt: number) =>
     imageUrl: "/demo-results/creative-professional-preview.png",
     evidence: {
       mode: "prepared",
-      endpoint: "fal-ai/image-apps-v2/virtual-try-on",
+      endpoint: TRY_ON_MODEL,
       requestId: "demo-try-on-prepared",
       durationMs: Date.now() - startedAt,
       note,
@@ -88,7 +103,7 @@ function liveResponse(result: TryOnResult, startedAt: number, cached: boolean) {
     imageUrl: result.imageUrl,
     evidence: {
       mode: "live",
-      endpoint: "fal-ai/image-apps-v2/virtual-try-on",
+      endpoint: TRY_ON_MODEL,
       requestId: result.requestId,
       durationMs: cached ? Date.now() - startedAt : result.durationMs,
       cached,
@@ -318,7 +333,7 @@ export async function handleTryOnRequest(request: Request, env?: RuntimeEnv) {
         startedAt,
       );
     }
-    dedupeKey = await sha256Hex(`${person.key}\n${clothing.key}`);
+    dedupeKey = await sha256Hex(JSON.stringify([TRY_ON_MODEL, EDIT_SETTINGS, person.key, clothing.key]));
 
     if (env) {
       stage = "quota";
@@ -329,7 +344,7 @@ export async function handleTryOnRequest(request: Request, env?: RuntimeEnv) {
         dedupeKey,
       );
       if (decision.state === "pending") {
-        decision = await waitForWorkerResult(env, "try-on", dedupeKey, 56_000);
+        decision = await waitForWorkerResult(env, "try-on", dedupeKey, 91_000);
       }
       if (decision.state === "cached" && validResult(decision.result)) {
         return liveResponse(decision.result, startedAt, true);
@@ -396,18 +411,16 @@ export async function handleTryOnRequest(request: Request, env?: RuntimeEnv) {
     stage = "inference";
     const result = await withAbortTimeout(
       (signal) =>
-        fal.subscribe("fal-ai/image-apps-v2/virtual-try-on", {
+        fal.subscribe(TRY_ON_MODEL, {
           abortSignal: signal,
           startTimeout: 25,
           storageSettings: { expiresIn: "1h" },
           input: {
-            person_image_url: personImageUrl,
-            clothing_image_url: clothingImageUrl,
-            preserve_pose: true,
-            aspect_ratio: { ratio: "3:4" },
+            ...EDIT_SETTINGS,
+            image_urls: [personImageUrl, clothingImageUrl],
           },
         }),
-      55_000,
+      90_000,
     );
     const data = result.data as { images?: Array<{ url?: unknown }> };
     stage = "output-validation";
