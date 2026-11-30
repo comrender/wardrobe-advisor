@@ -22,7 +22,7 @@ import { PreviewPanel } from "@/components/PreviewPanel";
 import { WardrobeGrid } from "@/components/WardrobeGrid";
 import { contextWithFeedback, normalizeContext } from "@/lib/context";
 import { buildScoredDraftOutfit, replaceOutfitGarment } from "@/lib/scoring";
-import { selectPreviewGarment } from "@/lib/preview";
+import { selectPreviewOutfitGarments } from "@/lib/preview";
 import {
   clearWardrobeState,
   loadWardrobeState,
@@ -127,8 +127,8 @@ export default function Home() {
       null,
     [outfits, selectedOutfitId],
   );
-  const previewGarment = useMemo(
-    () => selectPreviewGarment(selectedOutfit, wardrobe),
+  const previewOutfitGarments = useMemo(
+    () => selectPreviewOutfitGarments(selectedOutfit, wardrobe),
     [selectedOutfit, wardrobe],
   );
   const selectedOutfitGarments = useMemo(
@@ -442,25 +442,30 @@ export default function Home() {
   };
 
   const generatePreview = async () => {
-    if (!selectedOutfit || !previewGarment) return;
+    if (!selectedOutfit || !previewOutfitGarments) return;
     const requestId = ++previewRequestRef.current;
     setPreviewLoading(true);
     try {
       const body = new FormData();
-      if (previewGarment.localImageId) {
-        const clothingImage = await loadLocalImageBlob(previewGarment.localImageId);
-        if (!clothingImage) {
-          throw new Error("The saved garment photo is unavailable. Add it again to preview it.");
+      for (const [role, garment] of Object.entries(previewOutfitGarments)) {
+        if (garment.localImageId) {
+          const clothingImage = await loadLocalImageBlob(garment.localImageId);
+          if (!clothingImage) {
+            throw new Error(
+              `The saved photo for ${garment.name} is unavailable. Add it again to preview this outfit.`,
+            );
+          }
+          body.set(
+            `${role}Image`,
+            new File([clothingImage], `${garment.name}.jpg`, {
+              type: clothingImage.type || "image/jpeg",
+            }),
+          );
+        } else {
+          body.set(`${role}ImageUrl`, garment.imageUrl || "");
         }
-        body.set(
-          "clothingImage",
-          new File([clothingImage], `${previewGarment.name}.jpg`, {
-            type: clothingImage.type || "image/jpeg",
-          }),
-        );
-      } else {
-        body.set("clothingImageUrl", previewGarment.imageUrl || "");
       }
+      if (requestId !== previewRequestRef.current) return;
       if (personImageFile) body.set("personImage", personImageFile);
       const response = await fetch("/api/try-on", {
         method: "POST",
@@ -863,7 +868,7 @@ export default function Home() {
       <PreviewPanel
         outfit={recommendationsStale ? null : selectedOutfit}
         garments={wardrobe}
-        previewGarment={previewGarment}
+        previewReady={Boolean(previewOutfitGarments) && !loadingRecommendations}
         imageUrl={previewImageUrl}
         evidence={previewEvidence}
         personImageUrl={personImageUrl}

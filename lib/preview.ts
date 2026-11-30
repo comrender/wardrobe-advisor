@@ -1,38 +1,40 @@
 import type { Garment, Outfit } from "./types";
 
-/**
- * Virtual try-on intentionally applies one upper-body garment. Prefer a
- * fal-hosted item from the selected outfit, then a public light layer, then the
- * selected top. The UI uses this same function so its copy always names the
- * garment sent to fal.
- */
-export function selectPreviewGarment(
+export type PreviewOutfitGarments = {
+  top: Garment;
+  bottom: Garment;
+  shoes: Garment;
+  layer?: Garment;
+};
+
+/** Returns the complete set of garments used for an outfit preview. */
+export function selectPreviewOutfitGarments(
   outfit: Outfit | null,
   garments: Garment[],
-): Garment | null {
+): PreviewOutfitGarments | null {
   if (!outfit) return null;
 
-  const selectedPieces = outfit.garmentIds
+  const selected = outfit.garmentIds
     .map((id) => garments.find((garment) => garment.id === id))
-    .filter((garment): garment is Garment =>
-      garment?.category === "top" || garment?.category === "layer",
-    );
+    .filter((garment): garment is Garment => Boolean(garment));
+  if (
+    selected.length !== outfit.garmentIds.length ||
+    selected.some(
+      (garment) => !garment.localImageId && !garment.imageUrl,
+    )
+  ) {
+    return null;
+  }
+  const top = selected.find((garment) => garment.category === "top");
+  const bottom = selected.find((garment) => garment.category === "bottom");
+  const shoes = selected.find((garment) => garment.category === "shoes");
+  if (!top || !bottom || !shoes) return null;
 
-  return (
-    selectedPieces.find((item) => Boolean(item.localImageId)) ||
-    selectedPieces.find(
-      (item) =>
-        item.source === "fal" &&
-        typeof item.imageUrl === "string" &&
-        item.imageUrl.startsWith("http"),
-    ) ||
-    selectedPieces.find(
-      (item) =>
-        item.category === "layer" &&
-        typeof item.imageUrl === "string" &&
-        item.imageUrl.startsWith("http"),
-    ) ||
-    selectedPieces.find((item) => item.category === "top") ||
-    null
-  );
+  const layer = selected.find((garment) => garment.category === "layer");
+  return {
+    top,
+    bottom,
+    shoes,
+    ...(layer ? { layer } : {}),
+  };
 }

@@ -9,7 +9,7 @@ import {
   replaceOutfitGarment,
   scoreOutfit,
 } from "../lib/scoring";
-import { selectPreviewGarment } from "../lib/preview";
+import { selectPreviewOutfitGarments } from "../lib/preview";
 import { weatherConditionFromCode } from "../lib/weather";
 import type { Garment, Outfit } from "../lib/types";
 
@@ -297,21 +297,29 @@ describe("correction contract", () => {
 });
 
 describe("preview and weather utility", () => {
-  it("selects the prepared top and prefers a fal-hosted garment", () => {
+  it("selects every required preview garment and the optional layer", () => {
     const outfit = recommendOutfits(wardrobe, demoInput)[0];
-    expect(selectPreviewGarment(outfit, wardrobe)?.category).toBe("top");
-    const uploaded = {
-      ...wardrobe.find((item) => item.id === "ivory-camp-shirt")!,
-      id: "uploaded-shirt",
-      imageUrl: "https://v3.fal.media/files/demo/uploaded-shirt.png",
-      source: "fal" as const,
-    };
+    expect(selectPreviewOutfitGarments(outfit, wardrobe)).toMatchObject({
+      top: { category: "top" },
+      bottom: { category: "bottom" },
+      shoes: { category: "shoes" },
+      layer: { category: "layer" },
+    });
+  });
+
+  it("rejects an outfit without all three required preview roles", () => {
+    const outfit = recommendOutfits(wardrobe, demoInput)[0];
     expect(
-      selectPreviewGarment(
-        { ...outfit, garmentIds: [uploaded.id, ...outfit.garmentIds] },
-        [uploaded, ...wardrobe],
-      )?.id,
-    ).toBe(uploaded.id);
+      selectPreviewOutfitGarments(
+        {
+          ...outfit,
+          garmentIds: outfit.garmentIds.filter(
+            (id) => wardrobe.find((item) => item.id === id)?.category !== "shoes",
+          ),
+        },
+        wardrobe,
+      ),
+    ).toBeNull();
   });
 
   it("maps WMO conditions", () => {

@@ -12,12 +12,24 @@ import {
   logPaidRequestFailure,
 } from "../lib/server-diagnostics";
 
+const falClient = vi.hoisted(() => ({
+  storage: { upload: vi.fn() },
+  subscribe: vi.fn(),
+}));
+
+vi.mock("@fal-ai/client", () => ({
+  createFalClient: () => falClient,
+}));
+
 const PNG = new Uint8Array([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0,
 ]);
 
 afterEach(() => {
   vi.restoreAllMocks();
+  falClient.storage.upload.mockReset();
+  falClient.subscribe.mockReset();
+  vi.unstubAllEnvs();
 });
 
 describe("bounded uploads", () => {
@@ -52,6 +64,103 @@ describe("bounded uploads", () => {
     );
     expect(response.status).toBe(200);
     expect((await response.json()).evidence.note).toMatch(/disabled/i);
+  });
+});
+
+describe("full-outfit preview", () => {
+  function outfitForm(options: { layer?: boolean; suffix: number }) {
+    const form = new FormData();
+    form.set(
+      "personImage",
+      new File([new Uint8Array([...PNG, options.suffix])], "person.png", {
+        type: "image/png",
+      }),
+    );
+    form.set("topImageUrl", `https://v3.fal.media/top-${options.suffix}.jpg`);
+    form.set(
+      "bottomImageUrl",
+      `https://v3.fal.media/bottom-${options.suffix}.jpg`,
+    );
+    form.set(
+      "shoesImageUrl",
+      `https://v3.fal.media/shoes-${options.suffix}.jpg`,
+    );
+    if (options.layer) {
+      form.set(
+        "layerImageUrl",
+        `https://v3.fal.media/layer-${options.suffix}.jpg`,
+      );
+    }
+    return form;
+  }
+
+  async function runLivePreview(form: FormData) {
+    vi.stubEnv("FAL_KEY", "test-key");
+    falClient.storage.upload.mockResolvedValue(
+      "https://v3.fal.media/person-upload.jpg",
+    );
+    falClient.subscribe.mockResolvedValue({
+      requestId: "nano-request",
+      data: { images: [{ url: "https://v3.fal.media/result.jpg" }] },
+    });
+    return handleTryOnRequest(
+      new Request("https://example.test/api/try-on", {
+        method: "POST",
+        body: form,
+      }),
+    );
+  }
+
+  it("sends person, top, bottom and shoes to Nano Banana in role order as JPEG", async () => {
+    const response = await runLivePreview(outfitForm({ suffix: 41 }));
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).evidence).toMatchObject({
+      mode: "live",
+      endpoint: "google/nano-banana-2.1/edit",
+    });
+    const [model, request] = falClient.subscribe.mock.calls[0];
+    expect(model).toBe("google/nano-banana-2.1/edit");
+    expect(request.input).toMatchObject({
+      image_urls: [
+        "https://v3.fal.media/person-upload.jpg",
+        "https://v3.fal.media/top-41.jpg",
+        "https://v3.fal.media/bottom-41.jpg",
+        "https://v3.fal.media/shoes-41.jpg",
+      ],
+      output_format: "jpeg",
+      aspect_ratio: "auto",
+      resolution: "2K",
+    });
+    expect(request.input.prompt).toMatch(/image 2.*top/i);
+    expect(request.input.prompt).toMatch(/image 3.*bottom/i);
+    expect(request.input.prompt).toMatch(/image 4.*shoes/i);
+  });
+
+  it("adds the optional layer last and names its reference in the prompt", async () => {
+    await runLivePreview(outfitForm({ layer: true, suffix: 42 }));
+
+    const input = falClient.subscribe.mock.calls[0][1].input;
+    expect(input.image_urls).toEqual([
+      "https://v3.fal.media/person-upload.jpg",
+      "https://v3.fal.media/top-42.jpg",
+      "https://v3.fal.media/bottom-42.jpg",
+      "https://v3.fal.media/shoes-42.jpg",
+      "https://v3.fal.media/layer-42.jpg",
+    ]);
+    expect(input.prompt).toMatch(/image 5.*layer/i);
+  });
+
+  it("does not start a paid edit for an incomplete full-outfit request", async () => {
+    const form = outfitForm({ suffix: 43 });
+    form.delete("shoesImageUrl");
+    const response = await runLivePreview(form);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: "A full-outfit preview needs a top, bottom, and shoes.",
+    });
+    expect(falClient.subscribe).not.toHaveBeenCalled();
   });
 });
 

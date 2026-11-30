@@ -34,24 +34,21 @@ import {
 
 const TRY_ON_MODEL = "google/nano-banana-2.1/edit";
 const EDIT_SETTINGS = {
-  prompt: [
-    "Use image 1 as the base portrait and dress the person in the exact garment from image 2.",
-    "Replace the corresponding garment. For an outer layer, wear it over the existing top.",
-    "Match the garment's cut, construction, fabric texture, color and details with natural drape.",
-    "Preserve the person's face, gaze, hair, body, pose, other clothing, carried items, surroundings and lighting.",
-    "Keep the original framing and aspect ratio of image 1. Return one photorealistic image.",
-  ].join(" "),
   num_images: 1,
   resolution: "2K",
   aspect_ratio: "auto",
-  output_format: "png",
+  output_format: "jpeg",
 } as const;
 
 const requestSchema = z.object({
   clothingImageUrl: z.string().max(2_048).optional(),
+  topImageUrl: z.string().max(2_048).optional(),
+  bottomImageUrl: z.string().max(2_048).optional(),
+  shoesImageUrl: z.string().max(2_048).optional(),
+  layerImageUrl: z.string().max(2_048).optional(),
 });
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
-const MAX_MULTIPART_SIZE = 2 * MAX_IMAGE_SIZE + 256 * 1024;
+const MAX_MULTIPART_SIZE = 20 * 1024 * 1024 + 256 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const CACHE_TTL_MS = 50 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 8;
@@ -66,6 +63,13 @@ type PreparedImage = {
   url?: string;
   file?: File;
 };
+type GarmentRole = "top" | "bottom" | "shoes" | "layer" | "garment";
+type PreparedGarment = {
+  role: GarmentRole;
+  image: PreparedImage;
+};
+
+const OUTFIT_ROLES = ["top", "bottom", "shoes", "layer"] as const;
 
 const globalCache = globalThis as typeof globalThis & {
   wardrobeTryOnCache?: Map<string, TryOnResult & { cachedAt: number }>;
@@ -143,11 +147,29 @@ async function parseRequest(request: Request) {
     const formData = await request.formData();
     const personValue = formData.get("personImage");
     const clothingImageValue = formData.get("clothingImage");
-    const clothingValue = formData.get("clothingImageUrl");
+    const stringValue = (name: string) => {
+      const value = formData.get(name);
+      return typeof value === "string" ? value : undefined;
+    };
     const body = requestSchema.parse({
-      clothingImageUrl:
-        typeof clothingValue === "string" ? clothingValue : undefined,
+      clothingImageUrl: stringValue("clothingImageUrl"),
+      topImageUrl: stringValue("topImageUrl"),
+      bottomImageUrl: stringValue("bottomImageUrl"),
+      shoesImageUrl: stringValue("shoesImageUrl"),
+      layerImageUrl: stringValue("layerImageUrl"),
     });
+    const garmentFiles = Object.fromEntries(
+      await Promise.all(
+        OUTFIT_ROLES.map(async (role) => {
+          const value = formData.get(`${role}Image`);
+          const file =
+            value instanceof File && value.size > 0
+              ? await validatedFile(value, `${role} garment`)
+              : undefined;
+          return [`${role}Image`, file];
+        }),
+      ),
+    ) as Partial<Record<`${(typeof OUTFIT_ROLES)[number]}Image`, File>>;
     const clothingImage =
       clothingImageValue instanceof File && clothingImageValue.size > 0
         ? await validatedFile(clothingImageValue, "Garment")
@@ -158,6 +180,7 @@ async function parseRequest(request: Request) {
         : undefined;
     return {
       ...body,
+      ...garmentFiles,
       clothingImage,
       personImage,
     };
@@ -165,6 +188,10 @@ async function parseRequest(request: Request) {
   return {
     ...requestSchema.parse(await request.json()),
     clothingImage: undefined,
+    topImage: undefined,
+    bottomImage: undefined,
+    shoesImage: undefined,
+    layerImage: undefined,
     personImage: undefined,
   };
 }
@@ -253,6 +280,15 @@ async function preparePerson(
   if (isPublicImageUrl(configuredUrl)) {
     return { key: await sha256Hex(`url:${configuredUrl}`), url: configuredUrl };
   }
+  if (env?.ASSETS) {
+    const response = await env.ASSETS.fetch(
+      new Request("https://assets.internal/demo-results/creative-professional-preview.png"),
+    );
+    if (!response.ok) return null;
+    const portrait = new File([await response.blob()], "demo-portrait.png", { type: "image/png" });
+    const file = await validatedFile(portrait, "Demo portrait");
+    return { key: await sha256Hex(await file.arrayBuffer()), file };
+  }
   if (env) return null;
   const file = await localDemoPerson();
   return file
@@ -289,6 +325,42 @@ function saveLocal(key: string, result: TryOnResult) {
   localCache.set(key, { ...result, cachedAt: Date.now() });
 }
 
+function editPrompt(garments: PreparedGarment[]) {
+  if (garments.length === 1 && garments[0].role === "garment") {
+    return [
+      "Use image 1 as the base portrait and dress the person in the exact garment from image 2.",
+      "Replace the corresponding garment. For an outer layer, wear it over the existing top.",
+      "Match the garment's cut, construction, fabric texture, color and details with natural drape.",
+      "Preserve the person's identity, face, gaze, hair, body, pose, other clothing, carried items, surroundings and lighting.",
+      "Keep the original full-body framing and aspect ratio of image 1. Return one photorealistic image.",
+    ].join(" ");
+  }
+  const references = garments
+    .map(({ role }, index) => `image ${index + 2} is the ${role}`)
+    .join(", ");
+  const roles = new Set(garments.map(({ role }) => role));
+  const placement = [
+    roles.has("top") ? "The top replaces the current top." : "",
+    roles.has("bottom")
+      ? "The bottom replaces the current trousers or skirt."
+      : "",
+    roles.has("shoes") ? "The shoes replace the current footwear." : "",
+    roles.has("layer")
+      ? "Wear the layer naturally over the referenced or existing top and keep both garments recognizable."
+      : "Remove any existing outerwear or carried jacket so the referenced top remains visible.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return [
+    `Use image 1 as the base portrait. The wardrobe references are: ${references}.`,
+    "Dress the person in the complete referenced outfit, using every garment reference exactly once in its labelled role.",
+    placement,
+    "Match each garment's cut, construction, fabric texture, color, proportions and details with natural fit and drape.",
+    "Preserve the person's identity, face, gaze, hair, body, pose, surroundings and lighting.",
+    "Show the complete head-to-toe outfit, including both shoes. If the base portrait is cropped, extend the canvas naturally while preserving the original setting and perspective. Return one photorealistic image.",
+  ].join(" ");
+}
+
 export async function handleTryOnRequest(request: Request, env?: RuntimeEnv) {
   const startedAt = Date.now();
   let reservationToken: string | undefined;
@@ -314,13 +386,48 @@ export async function handleTryOnRequest(request: Request, env?: RuntimeEnv) {
       );
     }
 
-    const clothing = await prepareClothing(
-      safeRequest,
-      env,
-      body.clothingImageUrl,
-      body.clothingImage,
+    const outfitInputs = [
+      { role: "top" as const, url: body.topImageUrl, file: body.topImage },
+      {
+        role: "bottom" as const,
+        url: body.bottomImageUrl,
+        file: body.bottomImage,
+      },
+      { role: "shoes" as const, url: body.shoesImageUrl, file: body.shoesImage },
+      { role: "layer" as const, url: body.layerImageUrl, file: body.layerImage },
+    ].filter(({ url, file }) => Boolean(url || file));
+    const outfitRoles = new Set(outfitInputs.map(({ role }) => role));
+    if (
+      outfitInputs.length > 0 &&
+      !(["top", "bottom", "shoes"] as const).every((role) =>
+        outfitRoles.has(role),
+      )
+    ) {
+      return jsonResponse(
+        { error: "A full-outfit preview needs a top, bottom, and shoes." },
+        { status: 400 },
+      );
+    }
+    const garmentInputs = outfitInputs.length
+      ? outfitInputs
+      : [
+          {
+            role: "garment" as const,
+            url: body.clothingImageUrl,
+            file: body.clothingImage,
+          },
+        ];
+    const garments = (
+      await Promise.all(
+        garmentInputs.map(async ({ role, url, file }) => ({
+          role,
+          image: await prepareClothing(safeRequest, env, url, file),
+        })),
+      )
+    ).filter(
+      (garment): garment is PreparedGarment => garment.image !== null,
     );
-    if (!clothing) {
+    if (garments.length !== garmentInputs.length || garments.length === 0) {
       return fallback(
         "Live try-on needs a trusted fal or built-in garment image.",
         startedAt,
@@ -333,7 +440,16 @@ export async function handleTryOnRequest(request: Request, env?: RuntimeEnv) {
         startedAt,
       );
     }
-    dedupeKey = await sha256Hex(JSON.stringify([TRY_ON_MODEL, EDIT_SETTINGS, person.key, clothing.key]));
+    const prompt = editPrompt(garments);
+    dedupeKey = await sha256Hex(
+      JSON.stringify([
+        TRY_ON_MODEL,
+        EDIT_SETTINGS,
+        prompt,
+        person.key,
+        ...garments.map(({ role, image }) => [role, image.key]),
+      ]),
+    );
 
     if (env) {
       stage = "quota";
@@ -395,14 +511,15 @@ export async function handleTryOnRequest(request: Request, env?: RuntimeEnv) {
     }
 
     stage = "upload";
-    const [personImageUrl, clothingImageUrl] = await Promise.all([
+    const [personImageUrl, ...garmentImageUrls] = await Promise.all([
       falUrl(person, env),
-      falUrl(clothing, env),
+      ...garments.map(({ image }) => falUrl(image, env)),
     ]);
     if (
       !isPublicImageUrl(personImageUrl) ||
-      typeof clothingImageUrl !== "string" ||
-      !isFalHostedImageUrl(clothingImageUrl)
+      garmentImageUrls.some(
+        (url) => typeof url !== "string" || !isFalHostedImageUrl(url),
+      )
     ) {
       throw new Error("The live image upload was unavailable.");
     }
@@ -417,7 +534,8 @@ export async function handleTryOnRequest(request: Request, env?: RuntimeEnv) {
           storageSettings: { expiresIn: "1h" },
           input: {
             ...EDIT_SETTINGS,
-            image_urls: [personImageUrl, clothingImageUrl],
+            prompt,
+            image_urls: [personImageUrl, ...garmentImageUrls],
           },
         }),
       90_000,

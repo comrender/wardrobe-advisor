@@ -14,7 +14,7 @@ import type { FalEvidence, Garment, Outfit } from "@/lib/types";
 type Props = {
   outfit: Outfit | null;
   garments: Garment[];
-  previewGarment: Garment | null;
+  previewReady: boolean;
   imageUrl: string;
   evidence: FalEvidence | null;
   personImageUrl: string;
@@ -28,7 +28,7 @@ type Props = {
 export function PreviewPanel({
   outfit,
   garments,
-  previewGarment,
+  previewReady,
   imageUrl,
   evidence,
   personImageUrl,
@@ -49,21 +49,19 @@ export function PreviewPanel({
   return (
     <section className="preview-panel" id="preview">
       <div className="preview-panel__copy">
-        <p className="eyebrow">04 · Preview one item</p>
+        <p className="eyebrow">04 · Preview the outfit</p>
         <h2>See it before you get dressed.</h2>
         <p>
-          Add a selfie to see one selected top or light layer on you. Without
-          one, the demo person is used.
+          Add a full-body photo to see the recommended top, trousers, shoes and
+          optional layer together. Without one, the demo person is used.
         </p>
 
         <div className="preview-selection">
           <span>Selected recommendation</span>
           <strong>{outfit?.title || "Choose a recommendation"}</strong>
           <small>{names || "Your garments will appear here."}</small>
-          {previewGarment && (
-            <small className="preview-selection__try-on">
-              Single-garment try-on: {previewGarment.name}
-            </small>
+          {previewReady && (
+            <small className="preview-selection__try-on">Full outfit preview</small>
           )}
         </div>
 
@@ -71,17 +69,17 @@ export function PreviewPanel({
           <div className="selfie-upload__thumb">
             {personImageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={personImageUrl} alt="Selected selfie" />
+              <img src={personImageUrl} alt="Selected full-body photo" />
             ) : (
               <UserRound size={22} />
             )}
           </div>
           <div className="selfie-upload__copy">
-            <strong>{personImageName || "Add your selfie"}</strong>
+            <strong>{personImageName || "Add a full-body photo"}</strong>
             <span>
               {personImageUrl
                 ? "Ready—uploaded only when you choose Preview."
-                : "Front-facing works best. JPG, PNG or WebP."}
+                : "Include your head and shoes. JPG, PNG or WebP."}
             </span>
           </div>
           <button
@@ -110,7 +108,7 @@ export function PreviewPanel({
               if (file) onPersonImageSelect(file);
               event.target.value = "";
             }}
-            aria-label="Upload a selfie for the outfit preview"
+            aria-label="Upload a full-body photo for the outfit preview"
           />
         </div>
         <p className="preview-privacy">
@@ -123,7 +121,7 @@ export function PreviewPanel({
           className="button button--dark"
           type="button"
           onClick={onGenerate}
-          disabled={!outfit || !previewGarment || loading}
+          disabled={!outfit || !previewReady || loading}
         >
           {loading ? (
             <>
@@ -133,7 +131,7 @@ export function PreviewPanel({
           ) : (
             <>
               <WandSparkles size={16} />
-              Preview {previewGarment?.name || "selected top"}{" "}
+              Preview full outfit{" "}
               {personImageUrl ? "on my selfie" : "with fal"}
             </>
           )}
@@ -151,7 +149,7 @@ export function PreviewPanel({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={imageUrl}
-              alt={evidence?.mode === "live" ? `${previewGarment?.name || "Selected garment"} style preview` : "Example outfit on a fictional model"}
+              alt={evidence?.mode === "live" ? `${outfit?.title || "Selected outfit"} style preview` : "Example outfit on a fictional model"}
             />
             <span className="preview-stage__badge">
               {evidence?.mode === "live" ? "Live fal output" : "Example outfit · fictional model"}
@@ -163,13 +161,13 @@ export function PreviewPanel({
             <img src={personImageUrl} alt="Your selfie ready for preview" />
             <span className="preview-stage__badge">Selfie ready</span>
             <span className="preview-stage__prompt">
-              Choose Preview to see the selected garment on you
+              Choose Preview to see the full outfit on you
             </span>
           </>
         ) : (
           <div className="preview-empty">
             <WandSparkles size={28} />
-            <strong>Your single-garment preview appears here.</strong>
+            <strong>Your full outfit preview appears here.</strong>
             <span>
               Add a selfie or use the demo person, then create your preview.
             </span>

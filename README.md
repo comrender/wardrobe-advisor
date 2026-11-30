@@ -19,7 +19,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Garment editing, outfit ranking and the prepared visualization work without credentials. For live photo analysis, set a personal FAL_KEY in the ignored .env.local file. For live try-on, supply a selfie or configure a consented DEMO_PERSON_IMAGE_URL. Live try-on uses Nano Banana 2.1 Edit via fal to apply one top or layer and returns a 2K PNG with automatic aspect ratio. The generic prepared illustration is labeled separately.
+Open http://localhost:3000. Garment editing, outfit ranking and the prepared visualization work without credentials. For live photo analysis, set a personal FAL_KEY in the ignored .env.local file. On the Worker, live try-on uses an uploaded portrait or the bundled fictional model. A consented DEMO_PERSON_IMAGE_URL overrides the bundled model. Live try-on uses Nano Banana 2.1 Edit via fal to dress the person in the selected recommendation’s top, bottom, shoes and optional layer. Upload a full-body photo for the clearest head-to-toe comparison. The model returns a 2K JPEG with automatic aspect ratio. The generic prepared illustration is labeled separately.
 
 ## Cloudflare Worker
 
