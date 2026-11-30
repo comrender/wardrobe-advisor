@@ -4,7 +4,6 @@ import { useRef } from "react";
 import {
   Camera,
   LoaderCircle,
-  Play,
   ShieldCheck,
   UserRound,
   WandSparkles,
@@ -22,6 +21,7 @@ type Props = {
   personImageName: string;
   loading: boolean;
   onPersonImageSelect: (file: File) => void;
+  onPersonImageRemove: () => void;
   onGenerate: () => void;
 };
 
@@ -35,6 +35,7 @@ export function PreviewPanel({
   personImageName,
   loading,
   onPersonImageSelect,
+  onPersonImageRemove,
   onGenerate,
 }: Props) {
   const selfieInputRef = useRef<HTMLInputElement>(null);
@@ -91,6 +92,15 @@ export function PreviewPanel({
             <Camera size={14} />
             {personImageUrl ? "Replace" : "Upload"}
           </button>
+          {personImageUrl && (
+            <button
+              className="selfie-upload__remove"
+              type="button"
+              onClick={onPersonImageRemove}
+            >
+              Remove
+            </button>
+          )}
           <input
             ref={selfieInputRef}
             type="file"
@@ -103,6 +113,11 @@ export function PreviewPanel({
             aria-label="Upload a selfie for the outfit preview"
           />
         </div>
+        <p className="preview-privacy">
+          Your selfie stays in this browser until you choose Preview. That
+          request sends it to fal to generate the image. Remove it here at any
+          time.
+        </p>
 
         <button
           className="button button--dark"
@@ -136,14 +151,10 @@ export function PreviewPanel({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={imageUrl}
-              alt={`${previewGarment?.name || "Selected garment"} style preview`}
+              alt={evidence?.mode === "live" ? `${previewGarment?.name || "Selected garment"} style preview` : "Example outfit on a fictional model"}
             />
             <span className="preview-stage__badge">
-              {evidence?.mode === "live" ? "Live fal output" : "Prepared result"}
-            </span>
-            <span className="preview-stage__play" aria-hidden="true">
-              <Play size={15} fill="currentColor" />
-              Video-ready
+              {evidence?.mode === "live" ? "Live fal output" : "Example outfit · fictional model"}
             </span>
           </>
         ) : personImageUrl ? (

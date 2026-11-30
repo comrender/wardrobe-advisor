@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Archive, CircleCheck, Shirt, WashingMachine, X } from "lucide-react";
 
 import { GarmentArtwork } from "@/components/GarmentArtwork";
+import { useModalDialog } from "@/components/useModalDialog";
 import type {
   Availability,
   FitStatus,
@@ -36,6 +37,7 @@ const fitOptions: Array<{ value: FitStatus; label: string }> = [
 
 export function GarmentDrawer({ garment, onClose, onSave }: Props) {
   const [draft, setDraft] = useState<Garment | null>(garment);
+  const { dialogRef, trapFocus } = useModalDialog(Boolean(garment), onClose);
 
   useEffect(() => setDraft(garment), [garment]);
   if (!garment || !draft) return null;
@@ -46,13 +48,21 @@ export function GarmentDrawer({ garment, onClose, onSave }: Props) {
   return (
     <div className="drawer-backdrop" role="presentation">
       <aside
+        ref={(element) => {
+          dialogRef.current = element;
+        }}
         className="garment-drawer"
         role="dialog"
         aria-modal="true"
         aria-label={`Edit ${garment.name}`}
+        tabIndex={-1}
+        onKeyDown={trapFocus}
       >
         <div className="drawer__top">
-          <p className="eyebrow">Garment details</p>
+          <div>
+            <p className="eyebrow">Garment details</p>
+            <h2>{garment.name}</h2>
+          </div>
           <button
             className="icon-button"
             type="button"

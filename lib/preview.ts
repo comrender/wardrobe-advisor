@@ -14,9 +14,12 @@ export function selectPreviewGarment(
 
   const selectedPieces = outfit.garmentIds
     .map((id) => garments.find((garment) => garment.id === id))
-    .filter((garment): garment is Garment => Boolean(garment));
+    .filter((garment): garment is Garment =>
+      garment?.category === "top" || garment?.category === "layer",
+    );
 
   return (
+    selectedPieces.find((item) => Boolean(item.localImageId)) ||
     selectedPieces.find(
       (item) =>
         item.source === "fal" &&

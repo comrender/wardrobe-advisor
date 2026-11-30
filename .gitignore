@@ -30,3 +30,11 @@ Thumbs.db
 
 # private/local try-on identity image (uploaded only during an authorized demo)
 /data/DEMO_PERSON_IMAGE.png
+
+# Worker build and local runtime
+.worker-assets/
+.wrangler/
+.dev.vars*
+.env.local
+playwright-report/
+test-results/

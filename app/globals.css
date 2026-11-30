@@ -903,6 +903,55 @@ main {
   font-size: 11px;
 }
 
+.manual-weather {
+  display: grid;
+  grid-template-columns: 0.7fr 1.3fr;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.34);
+}
+
+.constraint-edits {
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.34);
+}
+
+.constraint-edits summary {
+  cursor: pointer;
+  color: #52605a;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.constraint-edits[open] summary {
+  margin-bottom: 10px;
+}
+
+.constraint-edits label {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  align-items: center;
+  gap: 9px;
+  margin-top: 8px;
+  color: #69716c;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.constraint-edits select {
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 9px;
+}
+
 .voice-context__header {
   justify-content: space-between;
   gap: 12px;
@@ -1201,6 +1250,23 @@ main {
   text-transform: capitalize;
 }
 
+.edit-piece-button {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  color: #52605a;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.edit-piece-button:hover {
+  color: var(--ink);
+  border-color: #859a48;
+}
+
 .swap-button {
   display: grid;
   width: 29px;
@@ -1312,6 +1378,159 @@ main {
   background: rgba(231, 228, 217, 0.64);
 }
 
+.recommendations-stale {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  color: #755529;
+  border-left: 3px solid var(--accent);
+  background: #f3eed4;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.maya-correction {
+  margin: 24px 0;
+  padding: 20px;
+  border: 1px solid rgba(115, 151, 24, 0.35);
+  border-radius: 18px;
+  background: linear-gradient(135deg, #f7f6eb, #edf1dc);
+}
+
+.maya-correction__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.maya-correction__heading .eyebrow {
+  margin-bottom: 5px;
+}
+
+.maya-correction__heading h3 {
+  margin: 0;
+  font-family: Iowan Old Style, Baskerville, Georgia, serif;
+  font-size: 25px;
+  font-weight: 500;
+}
+
+.maya-correction__score {
+  display: grid;
+  justify-items: center;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--ink);
+  color: var(--white);
+  font-size: 8px;
+  text-transform: uppercase;
+}
+
+.maya-correction__score b {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.maya-correction__pieces,
+.maya-correction__plan {
+  margin: 15px 0 0;
+  color: #52605a;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.maya-correction__plan {
+  padding: 9px 10px;
+  color: #3e692e;
+  border-left: 3px solid #739718;
+  background: rgba(216, 235, 200, 0.6);
+}
+
+.maya-correction__reasons {
+  display: grid;
+  gap: 5px;
+  margin: 14px 0;
+  padding-left: 18px;
+  color: #52605a;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.maya-correction__scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 16px;
+}
+
+.maya-correction__scores span {
+  padding: 5px 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.64);
+  color: #52605a;
+  font-size: 8px;
+  text-transform: capitalize;
+}
+
+.selected-garment-corrections {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 18px;
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.42);
+}
+
+.selected-garment-corrections h3 {
+  margin: 0 0 5px;
+  font-size: 12px;
+}
+
+.selected-garment-corrections p {
+  margin: 0;
+  color: #69716c;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.selected-garment-corrections__actions {
+  display: grid;
+  gap: 7px;
+}
+
+.selected-garment-correction {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 7px;
+}
+
+.selected-garment-correction > span {
+  overflow: hidden;
+  color: #52605a;
+  font-size: 9px;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selected-garment-correction button {
+  padding: 6px 7px;
+  color: #52605a;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--white);
+  cursor: pointer;
+  font-size: 8px;
+  font-weight: 750;
+}
+
+.selected-garment-correction button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
 .feedback-row > span {
   margin-right: 4px;
   color: var(--ink-soft);
@@ -1323,6 +1542,16 @@ main {
   margin-left: 5px;
   color: #90968f;
   font-size: 8px;
+}
+
+.feedback-applied {
+  padding: 5px 8px;
+  color: #52605a;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.55);
+  font-size: 9px;
+  font-weight: 750;
 }
 
 .feedback-chip {
@@ -1503,6 +1732,24 @@ main {
   cursor: pointer;
   font-size: 8px;
   font-weight: 750;
+}
+
+.selfie-upload__remove {
+  padding: 6px 0;
+  color: #79543f;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: transparent;
+  cursor: pointer;
+  font-size: 8px;
+  font-weight: 750;
+}
+
+.preview-privacy {
+  margin: 12px 0 18px;
+  color: #69716c;
+  font-size: 9px;
+  line-height: 1.5;
 }
 
 .selfie-upload > input {
@@ -1813,6 +2060,14 @@ footer {
   font-size: 34px;
   font-weight: 400;
   letter-spacing: -0.045em;
+}
+
+.drawer__top h2 {
+  margin: 5px 0 0;
+  font-family: Iowan Old Style, Baskerville, Georgia, serif;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.035em;
 }
 
 .icon-button {
@@ -2245,6 +2500,9 @@ footer {
 }
 
 .toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   position: fixed;
   z-index: 80;
   right: 24px;
@@ -2259,6 +2517,18 @@ footer {
   font-size: 10px;
   line-height: 1.45;
   animation: toast-in 200ms both;
+}
+
+.toast button {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  color: var(--ink);
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 800;
 }
 
 @keyframes toast-in {
@@ -2492,6 +2762,10 @@ footer {
     flex-direction: row;
   }
 
+  .manual-weather {
+    grid-template-columns: 1fr;
+  }
+
   .recommendation-context {
     grid-template-columns: auto 1fr;
   }
@@ -2508,6 +2782,27 @@ footer {
   .feedback-row small {
     width: 100%;
     text-align: center;
+  }
+
+  .maya-correction {
+    padding: 16px;
+  }
+
+  .maya-correction__heading {
+    align-items: flex-start;
+  }
+
+  .maya-correction__heading h3 {
+    font-size: 22px;
+  }
+
+  .selected-garment-corrections {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+
+  .selected-garment-correction {
+    grid-template-columns: minmax(0, 1fr) auto auto;
   }
 
   .evidence-strip {
@@ -2541,6 +2836,15 @@ footer {
     flex-direction: column;
   }
 
+  .selfie-upload {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .selfie-upload__remove {
+    grid-column: 3;
+    justify-self: end;
+  }
+
   .closing-statement {
     padding: 85px 20px;
   }
@@ -2567,3 +2871,19 @@ footer {
     transition-duration: 0.01ms !important;
   }
 }
+
+.constraint-edits summary { cursor: pointer; padding-block: 12px; font-weight: 600; }
+.constraint-edits label { display: grid; grid-template-columns: 1fr minmax(0, 1.3fr); align-items: center; gap: .75rem; margin-block: .4rem; }
+.constraint-edits select { min-height: 44px; min-width: 0; padding: .35rem; border-radius: .4rem; color: #211f1d; background: white; font: inherit; }
+
+.outfit-piece { grid-template-columns: 47px minmax(0, 1fr) auto auto; gap: 6px; }
+.outfit-piece .garment-artwork--compact { min-height: 47px; }
+.outfit-piece strong { font-size: .85rem; white-space: normal; line-height: 1.25; }
+.outfit-piece span { color: #58605a; font-size: .75rem; }
+.outfit-piece .swap-button, .outfit-piece .edit-piece-button { width: 44px; height: 44px; }
+.reason-list li { font-size: .85rem; line-height: 1.45; }
+.score-bars { grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: .5rem .75rem; }
+.score-bars span { font-size: .7rem; color: #414c45; }
+.outfit-label, .match-score small { font-size: .7rem; }
+
+.wardrobe-undo { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding-block: 12px; }

@@ -13,6 +13,8 @@ export type Garment = {
   id: string;
   name: string;
   imageUrl?: string;
+  /** Browser-only key for an uploaded photo retained in IndexedDB. */
+  localImageId?: string;
   category: GarmentCategory;
   subcategory: string;
   colors: string[];
@@ -36,14 +38,23 @@ export type ContextInput = {
   condition: string;
   event: string;
   intent: string;
+  overrides?: {
+    targetFormality?: number;
+    walkingComfort?: boolean;
+    indoorLayer?: boolean;
+    requiresTrousers?: boolean;
+  };
 };
 
 export type NormalizedContext = ContextInput & {
   constraints: {
     targetFormality: number;
     heatPriority: number;
+    warmthNeed: number;
+    rainProtection: boolean;
     walkingComfort: boolean;
     indoorLayer: boolean;
+    requiresTrousers: boolean;
     styleKeywords: string[];
   };
 };
@@ -67,11 +78,7 @@ export type Outfit = {
   caveat?: string;
 };
 
-export type Feedback =
-  | "too-warm"
-  | "too-formal"
-  | "more-creative"
-  | "doesnt-fit";
+export type Feedback = "too-warm" | "too-formal" | "more-creative";
 
 export type FalEvidence = {
   mode: "live" | "prepared";

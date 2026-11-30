@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, RefreshCw, Sparkles } from "lucide-react";
+import { Check, Pencil, RefreshCw, Sparkles } from "lucide-react";
 
 import { GarmentArtwork } from "@/components/GarmentArtwork";
 import type { Garment, Outfit } from "@/lib/types";
@@ -11,6 +11,7 @@ type Props = {
   active: boolean;
   onSelect: () => void;
   onSwap: (garmentId: string) => void;
+  onEditGarment: (garment: Garment) => void;
 };
 
 export function OutfitCard({
@@ -19,6 +20,7 @@ export function OutfitCard({
   active,
   onSelect,
   onSwap,
+  onEditGarment,
 }: Props) {
   const pieces = outfit.garmentIds
     .map((id) => garments.find((garment) => garment.id === id))
@@ -58,6 +60,15 @@ export function OutfitCard({
             >
               <RefreshCw size={13} />
             </button>
+            <button
+              type="button"
+              className="edit-piece-button"
+              onClick={() => onEditGarment(garment)}
+              aria-label={`Edit ${garment.name} availability and fit`}
+              title={`Edit ${garment.name}`}
+            >
+              <Pencil size={13} />
+            </button>
           </div>
         ))}
       </div>
@@ -71,6 +82,7 @@ export function OutfitCard({
         ))}
       </ul>
 
+      {outfit.caveat && <p className="outfit-caveat">{outfit.caveat}</p>}
       <div className="score-bars">
         {Object.entries(outfit.scoreBreakdown).map(([name, score]) => (
           <div key={name}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Check,
   CloudUpload,
@@ -10,6 +10,9 @@ import {
 } from "lucide-react";
 
 import type { FalEvidence, Garment } from "@/lib/types";
+import { useModalDialog } from "@/components/useModalDialog";
+import { storeLocalImage } from "@/lib/local-images";
+import { garmentAnalysisSchema } from "@/lib/schemas";
 
 type Analysis = Pick<
   Garment,
@@ -52,16 +55,22 @@ export function GarmentUpload({ open, onClose, onAdd }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
-  const [falImageUrl, setFalImageUrl] = useState("");
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [evidence, setEvidence] = useState<FalEvidence | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const analysisRequestRef = useRef(0);
+  useEffect(
+    () => () => {
+      if (previewUrl.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
+    },
+    [previewUrl],
+  );
 
   const closeAndReset = () => {
     setFile(null);
     setPreviewUrl("");
-    setFalImageUrl("");
+    analysisRequestRef.current += 1;
     setAnalysis(null);
     setEvidence(null);
     setLoading(false);
@@ -69,11 +78,22 @@ export function GarmentUpload({ open, onClose, onAdd }: Props) {
     if (inputRef.current) inputRef.current.value = "";
     onClose();
   };
+  const { dialogRef, trapFocus } = useModalDialog(open, closeAndReset);
 
   if (!open) return null;
 
   const chooseFile = (next: File | undefined) => {
     if (!next) return;
+    const supported = ["image/jpeg", "image/png", "image/webp"];
+    if (!supported.includes(next.type)) {
+      setError("Choose a JPG, PNG or WebP garment photo.");
+      return;
+    }
+    if (next.size > 8 * 1024 * 1024) {
+      setError("Choose a garment photo smaller than 8 MB.");
+      return;
+    }
+    analysisRequestRef.current += 1;
     setFile(next);
     setPreviewUrl(URL.createObjectURL(next));
     setAnalysis(null);
@@ -83,6 +103,7 @@ export function GarmentUpload({ open, onClose, onAdd }: Props) {
 
   const analyze = async () => {
     if (!file) return;
+    const requestId = ++analysisRequestRef.current;
     setLoading(true);
     setError("");
     try {
@@ -101,33 +122,53 @@ export function GarmentUpload({ open, onClose, onAdd }: Props) {
       if (!response.ok || !data.analysis || !data.evidence) {
         throw new Error(data.error || "Could not analyze this image.");
       }
+      if (requestId !== analysisRequestRef.current) return;
       setAnalysis(data.analysis);
-      setFalImageUrl(data.imageUrl || "");
       setEvidence(data.evidence);
     } catch (cause) {
+      if (requestId !== analysisRequestRef.current) return;
       setError(
         cause instanceof Error ? cause.message : "Could not analyze this image.",
       );
     } finally {
-      setLoading(false);
+      if (requestId === analysisRequestRef.current) setLoading(false);
     }
   };
 
-  const save = () => {
+  const save = async () => {
     if (!analysis || !file) return;
+    if (!garmentAnalysisSchema.safeParse(analysis).success) {
+      setError("Complete each tag, including a color, season and short description, before saving.");
+      return;
+    }
+    setLoading(true);
     const [colorHex, accentHex] = palette(analysis.colors[0] || "");
     const cleanedName = file.name
       .replace(/\.[^.]+$/, "")
       .replace(/[-_]+/g, " ")
       .replace(/\b\w/g, (letter) => letter.toUpperCase());
 
+    const id = `upload-${crypto.randomUUID()}`;
+    let imageUrl: string;
+    let localImageId: string;
+    try {
+      localImageId = id;
+      await storeLocalImage(localImageId, file);
+      imageUrl = URL.createObjectURL(file);
+    } catch {
+      setError("Your browser could not save this photo for future visits. Try freeing storage and add it again.");
+      setLoading(false);
+      return;
+    }
+
     onAdd({
-      id: `upload-${crypto.randomUUID()}`,
+      id,
       name: cleanedName || analysis.subcategory,
       ...analysis,
       colorHex,
       accentHex,
-      imageUrl: falImageUrl || previewUrl,
+      imageUrl,
+      localImageId,
       availability: "available",
       fitStatus: "unknown",
       source: evidence?.mode === "live" ? "fal" : "demo",
@@ -143,10 +184,15 @@ export function GarmentUpload({ open, onClose, onAdd }: Props) {
   return (
     <div className="modal-backdrop" role="presentation">
       <div
+        ref={(element) => {
+          dialogRef.current = element;
+        }}
         className="modal upload-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="upload-title"
+        tabIndex={-1}
+        onKeyDown={trapFocus}
       >
         <div className="modal__header">
           <div>
@@ -208,7 +254,6 @@ export function GarmentUpload({ open, onClose, onAdd }: Props) {
                   In live mode, this photo is uploaded to fal storage and given
                   a public processing URL. Use a non-sensitive garment image.
                 </p>
-                {error && <p className="form-error">{error}</p>}
                 <button
                   className="button button--dark button--wide"
                   type="button"
@@ -227,6 +272,13 @@ export function GarmentUpload({ open, onClose, onAdd }: Props) {
                     </>
                   )}
                 </button>
+                <button type="button" className="button button--wide" disabled={loading} onClick={() => {
+                  setError("");
+                  setAnalysis({
+                    category: "top", subcategory: "", colors: [""], material: "Unknown",
+                    warmth: 3, breathability: 3, formality: 3, seasons: [], description: "",
+                  });
+                }}>Enter tags manually</button>
               </div>
             ) : (
               <div className="metadata-form">
@@ -239,9 +291,12 @@ export function GarmentUpload({ open, onClose, onAdd }: Props) {
                       ? evidence.cached
                         ? "Cached fal"
                         : "Live fal"
-                      : "Demo fallback"}
+                      : evidence ? "Example tags" : "Manual entry"}
                   </b>
                 </div>
+                {evidence?.mode === "prepared" && <p className="metadata-note">
+                  Live analysis is unavailable. Edit these example tags to match your garment.
+                </p>}
                 <div className="field-grid">
                   <label className="field">
                     <span>Category</span>
@@ -358,6 +413,7 @@ export function GarmentUpload({ open, onClose, onAdd }: Props) {
           </div>
         )}
 
+        {error && <p className="form-error" role="alert">{error}</p>}
         <input
           ref={inputRef}
           className="visually-hidden"
@@ -387,8 +443,13 @@ export function GarmentUpload({ open, onClose, onAdd }: Props) {
                 </a>
               )}
             </div>
-            <button className="button button--accent" type="button" onClick={save}>
-              Add to wardrobe
+            <button
+              className="button button--accent"
+              type="button"
+              onClick={() => void save()}
+              disabled={loading}
+            >
+              {loading ? "Saving…" : "Add to wardrobe"}
               <span aria-hidden="true">↗</span>
             </button>
           </div>

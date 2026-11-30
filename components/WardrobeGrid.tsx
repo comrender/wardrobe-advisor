@@ -58,7 +58,7 @@ export function WardrobeGrid({ garments, onAdd, onSelect }: Props) {
         </div>
       </div>
 
-      <div className="filter-row" aria-label="Filter wardrobe">
+      <div className="filter-row" role="group" aria-label="Filter wardrobe">
         <SlidersHorizontal size={15} aria-hidden="true" />
         {filters.map((item) => (
           <button
@@ -66,6 +66,7 @@ export function WardrobeGrid({ garments, onAdd, onSelect }: Props) {
             key={item.value}
             className={filter === item.value ? "filter is-active" : "filter"}
             onClick={() => setFilter(item.value)}
+            aria-pressed={filter === item.value}
           >
             {item.label}
           </button>

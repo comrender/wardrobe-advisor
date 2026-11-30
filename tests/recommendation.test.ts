@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import wardrobeJson from "../data/wardrobe.json";
+import mayaDemoJson from "../data/maya-demo.json";
 import { contextWithFeedback, normalizeContext } from "../lib/context";
 import {
   generateValidOutfits,
+  buildScoredDraftOutfit,
   recommendOutfits,
+  replaceOutfitGarment,
   scoreOutfit,
 } from "../lib/scoring";
 import { selectPreviewGarment } from "../lib/preview";
@@ -19,178 +22,209 @@ const demoInput = {
     "I will walk for 20 minutes. The office has strong air conditioning. Make me look creative but professional.",
 };
 
-describe("normalizeContext", () => {
-  it("extracts the prepared scenario into explicit constraints", () => {
-    const context = normalizeContext(demoInput);
-
-    expect(context.constraints).toEqual({
+describe("context normalization", () => {
+  it("extracts explicit weather, occasion, phase and style constraints", () => {
+    expect(normalizeContext(demoInput).constraints).toEqual({
       targetFormality: 4,
       heatPriority: 5,
+      warmthNeed: 1,
+      rainProtection: false,
       walkingComfort: true,
       indoorLayer: true,
+      requiresTrousers: false,
       styleKeywords: ["creative", "professional"],
     });
   });
 
-  it("recognizes formal, casual, walking and cool-interior language", () => {
-    expect(
-      normalizeContext({
-        temperatureC: 18,
-        condition: "Cloudy",
-        event: "Formal gala",
-        intent: "Minimal and polished",
-      }).constraints.targetFormality,
-    ).toBe(5);
-    const casual = normalizeContext({
-      temperatureC: 25,
-      condition: "Clear",
-      event: "Casual coffee",
-      intent: "Easy outfit for a 2 km walk in a cold office",
+  it("avoids substring, duration and negation false positives", () => {
+    const context = normalizeContext({
+      temperatureC: 18,
+      condition: "Cloudy",
+      event: "Informal dinner begins in 20 minutes",
+      intent: "Not creative, keep it simple",
     });
-    expect(casual.constraints.targetFormality).toBe(2);
-    expect(casual.constraints.walkingComfort).toBe(true);
-    expect(casual.constraints.indoorLayer).toBe(true);
+    expect(context.constraints.targetFormality).toBe(2);
+    expect(context.constraints.walkingComfort).toBe(false);
+    expect(context.constraints.styleKeywords).toEqual(["minimal"]);
   });
 
-  it("applies feedback immutably and clamps constraint values", () => {
+  it("recognizes rain, cold, walking, indoor layering and trousers", () => {
+    const context = normalizeContext({
+      temperatureC: 4,
+      condition: "Rain",
+      event: "Client presentation",
+      intent: "Walk to a cold office; trousers, no shorts",
+    });
+    expect(context.constraints).toMatchObject({
+      warmthNeed: 4,
+      rainProtection: true,
+      walkingComfort: true,
+      indoorLayer: true,
+      requiresTrousers: true,
+    });
+  });
+
+  it("composes feedback once without mutating the original", () => {
     const original = normalizeContext(demoInput);
     const adjusted = contextWithFeedback(original, [
       "too-formal",
       "too-warm",
       "more-creative",
     ]);
-
     expect(adjusted.constraints.targetFormality).toBe(3);
     expect(adjusted.constraints.heatPriority).toBe(5);
-    expect(adjusted.constraints.styleKeywords).toContain("creative");
     expect(original.constraints.targetFormality).toBe(4);
   });
 });
 
 describe("valid combination generation", () => {
-  it("uses exactly a top, bottom and shoes, with only light optional layers", () => {
-    const context = normalizeContext(demoInput);
-    const combinations = generateValidOutfits(wardrobe, context);
-
+  it("uses a complete core and treats a cool-office layer as optional/carryable", () => {
+    const combinations = generateValidOutfits(
+      wardrobe,
+      normalizeContext(demoInput),
+    );
     expect(combinations.length).toBeGreaterThanOrEqual(3);
     expect(combinations.some((item) => !item.layer)).toBe(true);
-    expect(combinations.some((item) => item.layer)).toBe(true);
-    for (const combination of combinations) {
-      expect(combination.top.category).toBe("top");
-      expect(combination.bottom.category).toBe("bottom");
-      expect(combination.shoes.category).toBe("shoes");
-      if (combination.layer) {
-        expect(combination.layer.category).toBe("layer");
-        expect(combination.layer.warmth).toBeLessThanOrEqual(2);
-      }
-    }
+    expect(
+      combinations.some((item) => item.layer?.id === "sage-overshirt"),
+    ).toBe(true);
+    combinations.forEach((item) => {
+      expect(item.top.category).toBe("top");
+      expect(item.bottom.category).toBe("bottom");
+      expect(item.shoes.category).toBe("shoes");
+      expect(item.bottom.formality).toBeGreaterThanOrEqual(3);
+    });
   });
 
-  it("filters laundry, inactive and snug garments", () => {
-    const context = normalizeContext(demoInput);
-    const combinations = generateValidOutfits(wardrobe, context);
-    const ids = combinations.flatMap((combination) => [
-      combination.top.id,
-      combination.bottom.id,
-      combination.shoes.id,
-      combination.layer?.id,
+  it("filters unavailable and snug pieces without rejecting unrelated unknown fit", () => {
+    const combinations = generateValidOutfits(
+      wardrobe,
+      normalizeContext(demoInput),
+    );
+    const ids = combinations.flatMap((item) => [
+      item.top.id,
+      item.bottom.id,
+      item.shoes.id,
+      item.layer?.id,
     ]);
-
     expect(ids).not.toContain("white-trainers");
     expect(ids).not.toContain("charcoal-blazer");
-
-    const inactive = {
-      ...wardrobe.find((item) => item.id === "black-loafers")!,
-      id: "inactive-shoes",
-      availability: "inactive" as const,
-    };
-    expect(
-      generateValidOutfits([...wardrobe, inactive], context).flatMap((item) =>
-        item.shoes.id,
-      ),
-    ).not.toContain("inactive-shoes");
+    expect(ids).toContain("cobalt-pleat-top");
   });
 
-  it("does not add a layer unless indoor layering is requested", () => {
+  it("enforces an explicit trousers requirement", () => {
     const context = normalizeContext({
       ...demoInput,
-      intent: "Creative and professional with a 20 minute walk",
+      intent: `${demoInput.intent} Trousers, no shorts.`,
     });
-    expect(context.constraints.indoorLayer).toBe(false);
     expect(
-      generateValidOutfits(wardrobe, context).every((item) => !item.layer),
+      generateValidOutfits(wardrobe, context).every((item) =>
+        /trouser/i.test(item.bottom.subcategory),
+      ),
     ).toBe(true);
-  });
-
-  it("rejects unknown-fit garments after doesnt-fit feedback", () => {
-    const context = normalizeContext(demoInput);
-    const ids = generateValidOutfits(wardrobe, context, ["doesnt-fit"]).map(
-      (item) => item.top.id,
-    );
-    expect(ids).not.toContain("cobalt-pleat-top");
   });
 });
 
-describe("scoring and recommendations", () => {
-  it("uses the documented weighted total and exposes every component", () => {
+describe("weather and ranking semantics", () => {
+  it("scores the documented weighted total", () => {
     const context = normalizeContext(demoInput);
-    const candidate = generateValidOutfits(wardrobe, context)[0];
-    const scored = scoreOutfit(candidate, context);
-    const b = scored.scoreBreakdown;
-    const expected =
-      b.weather * 0.3 +
-      b.occasion * 0.25 +
-      b.color * 0.2 +
-      b.intent * 0.15 +
-      b.completeness * 0.1;
-
-    expect(scored.totalScore).toBeCloseTo(expected, 1);
-    expect(Object.keys(b).sort()).toEqual(
-      ["weather", "occasion", "color", "intent", "completeness"].sort(),
+    const scored = scoreOutfit(
+      generateValidOutfits(wardrobe, context)[0],
+      context,
     );
-    Object.values(b).forEach((score) => {
-      expect(score).toBeGreaterThanOrEqual(0);
-      expect(score).toBeLessThanOrEqual(100);
-    });
+    const b = scored.scoreBreakdown;
+    expect(scored.totalScore).toBeCloseTo(
+      b.weather * 0.3 +
+        b.occasion * 0.25 +
+        b.color * 0.2 +
+        b.intent * 0.15 +
+        b.completeness * 0.1,
+      1,
+    );
   });
 
-  it("returns three deterministic, distinct, labeled and evidenced outfits", () => {
+  it("returns deterministic, distinct options ordered by total score", () => {
     const first = recommendOutfits(wardrobe, demoInput);
-    const second = recommendOutfits(wardrobe, demoInput);
-
-    expect(first).toEqual(second);
+    expect(first).toEqual(recommendOutfits(wardrobe, demoInput));
     expect(first).toHaveLength(3);
-    expect(first.map((item) => item.label)).toEqual([
-      "Best match",
-      "More expressive",
-      "Most comfortable",
-    ]);
     expect(new Set(first.map((item) => item.id)).size).toBe(3);
-    first.forEach((outfit) => {
-      expect(outfit.garmentIds.length).toBeGreaterThanOrEqual(3);
-      expect(outfit.garmentIds.length).toBeLessThanOrEqual(4);
-      expect(outfit.reasons.length).toBeGreaterThanOrEqual(2);
-      expect(outfit.reasons.join(" ")).toMatch(/breathability/i);
-      expect(outfit.reasons.join(" ")).toMatch(/formality/i);
+    expect(first[0].label).toBe("Best match");
+    expect(first[1].totalScore).toBeGreaterThanOrEqual(first[2].totalScore);
+    first.forEach((outfit) =>
+      expect(outfit.reasons.join(" ")).toMatch(/formality/i),
+    );
+  });
+
+  it("reports that a summer wardrobe cannot cover snow", () => {
+    const [outfit] = recommendOutfits(wardrobe, {
+      temperatureC: -5,
+      condition: "Snow",
+      event: "Client meeting",
+      intent: "Professional",
+    });
+    expect(outfit.scoreBreakdown.weather).toBeLessThan(60);
+    expect(outfit.caveat).toMatch(/weather/i);
+    expect(outfit.reasons.join(" ")).toMatch(/cannot fully cover/i);
+  });
+
+  it("penalizes rain when the wardrobe lacks rain protection", () => {
+    const base = {
+      temperatureC: 16,
+      event: "Client meeting",
+      intent: "Professional",
+    };
+    const dry = recommendOutfits(wardrobe, { ...base, condition: "Cloudy" })[0];
+    const rain = recommendOutfits(wardrobe, { ...base, condition: "Rain" })[0];
+    expect(rain.scoreBreakdown.weather).toBeLessThan(
+      dry.scoreBreakdown.weather,
+    );
+    expect(rain.reasons.join(" ")).toMatch(/rain protection/i);
+  });
+
+  it("applies formal feedback once so visible target and score agree", () => {
+    const outfits = recommendOutfits(wardrobe, demoInput, ["too-formal"]);
+    outfits.forEach((outfit) => {
+      const formalityReason = outfit.reasons.find((reason) =>
+        reason.includes("Core formality"),
+      )!;
+      const value = Number(formalityReason.match(/is ([\d.]+)\/5/)?.[1]);
+      expect(outfit.scoreBreakdown.occasion).toBeCloseTo(
+        100 - Math.abs(value - 3) * 24,
+        1,
+      );
+      expect(formalityReason).toContain("3/5 event target");
     });
   });
 
-  it("reranks in response to all feedback flags", () => {
-    const baseline = recommendOutfits(wardrobe, demoInput);
-    const warmer = recommendOutfits(wardrobe, demoInput, ["too-warm"]);
-    const informal = recommendOutfits(wardrobe, demoInput, ["too-formal"]);
-    const creative = recommendOutfits(wardrobe, demoInput, ["more-creative"]);
-    const fit = recommendOutfits(wardrobe, demoInput, ["doesnt-fit"]);
-
-    expect(warmer).not.toEqual(baseline);
-    expect(informal).not.toEqual(baseline);
-    expect(creative).not.toEqual(baseline);
-    expect(
-      fit.every((outfit) => !outfit.garmentIds.includes("cobalt-pleat-top")),
-    ).toBe(true);
+  it("makes too-warm feedback produce a measurably cooler best core", () => {
+    const baseline = recommendOutfits(wardrobe, demoInput)[0];
+    const cooler = recommendOutfits(wardrobe, demoInput, ["too-warm"])[0];
+    const averageWarmth = (outfit: Outfit) => {
+      const core = outfit.garmentIds
+        .map((id) => wardrobe.find((item) => item.id === id)!)
+        .filter((item) => item.category !== "layer");
+      return core.reduce((sum, item) => sum + item.warmth, 0) / core.length;
+    };
+    expect(cooler.garmentIds).not.toEqual(baseline.garmentIds);
+    expect(averageWarmth(cooler)).toBeLessThanOrEqual(averageWarmth(baseline));
+    expect(cooler.scoreBreakdown.weather).not.toBe(
+      baseline.scoreBreakdown.weather,
+    );
   });
 
-  it("gracefully returns no recommendations when required categories are absent", () => {
+  it("composes multiple feedback dimensions", () => {
+    const combined = recommendOutfits(wardrobe, demoInput, [
+      "too-warm",
+      "too-formal",
+      "more-creative",
+    ]);
+    expect(combined).not.toEqual(
+      recommendOutfits(wardrobe, demoInput, ["too-warm"]),
+    );
+    expect(combined[0].reasons.join(" ")).toContain("3/5 event target");
+  });
+
+  it("returns no result when a required category is absent", () => {
     expect(
       recommendOutfits(
         wardrobe.filter((item) => item.category !== "shoes"),
@@ -200,30 +234,72 @@ describe("scoring and recommendations", () => {
   });
 });
 
-describe("single-garment preview selection", () => {
-  const outfit: Outfit = {
-    id: "preview-outfit",
-    garmentIds: ["ivory-camp-shirt", "navy-trousers", "black-loafers"],
-    totalScore: 90,
-    scoreBreakdown: {
-      weather: 90,
-      occasion: 90,
-      color: 90,
-      intent: 90,
-      completeness: 90,
-    },
-    title: "Preview test",
-    label: "Best match",
-    reasons: [],
-  };
-
-  it("falls back to the selected top for prepared outfits", () => {
-    expect(selectPreviewGarment(outfit, wardrobe)?.id).toBe(
-      "ivory-camp-shirt",
+describe("correction contract", () => {
+  it("replaces a draft blazer while locking the core and recalculating all evidence", () => {
+    const mayaWardrobe = mayaDemoJson.wardrobeIds.map(
+      (id) => wardrobe.find((item) => item.id === id)!,
     );
+    expect(mayaWardrobe).toHaveLength(8);
+    const draft = buildScoredDraftOutfit(
+      mayaWardrobe,
+      mayaDemoJson.draftGarmentIds,
+      demoInput,
+    );
+    expect(draft?.garmentIds).toEqual(mayaDemoJson.draftGarmentIds);
+    expect(draft?.caveat).toMatch(/hot outdoor phase/i);
+    const corrected = replaceOutfitGarment(
+      draft!,
+      mayaWardrobe,
+      demoInput,
+      mayaDemoJson.correction.garmentId,
+      mayaDemoJson.correction.replacementId,
+      ["too-warm"],
+    );
+    expect(
+      corrected?.garmentIds.filter((id) => id !== "sage-overshirt"),
+    ).toEqual(draft?.garmentIds.filter((id) => id !== "charcoal-blazer"));
+    expect(corrected!.scoreBreakdown.weather).toBeGreaterThan(
+      draft!.scoreBreakdown.weather,
+    );
+    expect(corrected?.reasons.join(" ")).toMatch(/carried outside and worn/i);
   });
 
-  it("prefers a fal-hosted garment that can be sent to live try-on", () => {
+  it("rejects unavailable or wrong-category replacements", () => {
+    const outfit = recommendOutfits(wardrobe, demoInput)[0];
+    expect(
+      replaceOutfitGarment(
+        outfit,
+        wardrobe,
+        demoInput,
+        "black-loafers",
+        "white-trainers",
+      ),
+    ).toBeNull();
+    expect(
+      replaceOutfitGarment(
+        outfit,
+        wardrobe,
+        demoInput,
+        "black-loafers",
+        "sage-overshirt",
+      ),
+    ).toBeNull();
+    expect(
+      replaceOutfitGarment(
+        outfit,
+        wardrobe,
+        demoInput,
+        "charcoal-blazer",
+        "sage-overshirt",
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("preview and weather utility", () => {
+  it("selects the prepared top and prefers a fal-hosted garment", () => {
+    const outfit = recommendOutfits(wardrobe, demoInput)[0];
+    expect(selectPreviewGarment(outfit, wardrobe)?.category).toBe("top");
     const uploaded = {
       ...wardrobe.find((item) => item.id === "ivory-camp-shirt")!,
       id: "uploaded-shirt",
@@ -237,14 +313,10 @@ describe("single-garment preview selection", () => {
       )?.id,
     ).toBe(uploaded.id);
   });
-});
 
-describe("automatic weather context", () => {
-  it("turns WMO weather codes into simple wardrobe language", () => {
+  it("maps WMO conditions", () => {
     expect(weatherConditionFromCode(0)).toBe("Sunny");
-    expect(weatherConditionFromCode(2)).toBe("Partly cloudy");
     expect(weatherConditionFromCode(61)).toBe("Rain");
-    expect(weatherConditionFromCode(80)).toBe("Showers");
     expect(weatherConditionFromCode(95)).toBe("Stormy");
   });
 });

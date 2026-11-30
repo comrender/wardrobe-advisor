@@ -17,20 +17,24 @@ const store =
   new Map<string, RateLimitEntry>();
 globalWithRateLimit.closetContextRateLimits = store;
 
-function requestIdentity(request: Request) {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const firstForwarded = forwarded?.split(",")[0]?.trim();
-  return (
-    firstForwarded ||
-    request.headers.get("x-real-ip") ||
-    request.headers.get("cf-connecting-ip") ||
-    "local"
-  );
+const MAX_IDENTITIES = 256;
+
+function prune(now: number) {
+  for (const [key, value] of store) {
+    if (value.resetAt <= now) store.delete(key);
+  }
+  while (store.size >= MAX_IDENTITIES) {
+    const oldest = [...store.entries()].sort(
+      ([, a], [, b]) => a.resetAt - b.resetAt,
+    )[0]?.[0];
+    if (!oldest) break;
+    store.delete(oldest);
+  }
 }
 
 /**
- * A best-effort demo guard. Production deployments should also enforce limits
- * at the hosting/firewall layer because serverless instances do not share memory.
+ * Local-development guard. Worker deployments use the FAL_QUOTA Durable Object;
+ * client-supplied forwarding headers are deliberately not trusted here.
  */
 export function checkRateLimit(
   request: Request,
@@ -39,7 +43,8 @@ export function checkRateLimit(
   windowMs: number,
 ): RateLimitResult {
   const now = Date.now();
-  const key = `${bucket}:${requestIdentity(request)}`;
+  prune(now);
+  const key = `${bucket}:local`;
   const current = store.get(key);
 
   if (!current || current.resetAt <= now) {

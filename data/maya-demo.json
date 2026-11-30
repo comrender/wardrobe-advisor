@@ -1,0 +1,23 @@
+{
+  "wardrobeIds": [
+    "ivory-camp-shirt",
+    "sky-oxford-shirt",
+    "cobalt-pleat-top",
+    "navy-wide-trousers",
+    "stone-relaxed-trousers",
+    "sage-overshirt",
+    "charcoal-blazer",
+    "black-loafers"
+  ],
+  "draftGarmentIds": [
+    "ivory-camp-shirt",
+    "navy-wide-trousers",
+    "black-loafers",
+    "charcoal-blazer"
+  ],
+  "correction": {
+    "feedback": "too-warm",
+    "garmentId": "charcoal-blazer",
+    "replacementId": "sage-overshirt"
+  }
+}

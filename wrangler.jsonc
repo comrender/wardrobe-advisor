@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "wardrobe-advisor",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-30",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "ratelimits": [
+    { "name": "RECOMMEND_LIMIT", "namespace_id": "348173", "simple": { "limit": 90, "period": 60 } }
+  ],
+  "assets": {
+    "directory": "./.worker-assets",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "FAL_QUOTA", "class_name": "FalQuotaDurableObject" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FalQuotaDurableObject"] }],
+  "vars": {
+    "FAL_LIVE_ENABLED": "true",
+    "FAL_DAILY_BUDGET_UNITS": "8",
+    "FAL_MONTHLY_BUDGET_UNITS": "60"
+  }
+}

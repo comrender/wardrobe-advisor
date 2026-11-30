@@ -175,7 +175,7 @@
     "seasons": ["spring", "autumn"],
     "description": "Softly tailored blazer for formal rooms and cool evenings.",
     "availability": "available",
-    "fitStatus": "snug",
+    "fitStatus": "fits",
     "lastWorn": "2026-06-30",
     "source": "demo"
   },

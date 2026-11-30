@@ -1,4 +1,6 @@
-# Prototype plan audit
+# Historical prototype plan audit
+
+This file records the July prototype. See README.md for the current platform and deployment.
 
 Audited against `PROTOTYPE_PLAN.md` on 2026-07-19 after a fresh paid fal test.
 

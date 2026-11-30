@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import type { ContextInput, NormalizedContext } from "@/lib/types";
+import { ConstraintOverrides } from "@/components/ConstraintOverrides";
 
 type WeatherSnapshot = {
   temperatureC: number;
@@ -65,13 +66,14 @@ export function ContextForm({
   onNotice,
   loading,
 }: Props) {
-  const [weatherAuto, setWeatherAuto] = useState(true);
-  const [calendarAuto, setCalendarAuto] = useState(true);
-  const [weatherLoading, setWeatherLoading] = useState(true);
+  const [weatherAuto, setWeatherAuto] = useState(false);
+  const weatherSequence = useRef(0);
+  const [calendarEditing, setCalendarEditing] = useState(false);
+  const [weatherLoading, setWeatherLoading] = useState(false);
   const [weather, setWeather] = useState<WeatherSnapshot>({
     temperatureC: value.temperatureC,
     condition: value.condition,
-    location: "Bucharest, RO",
+    location: "Example weather",
   });
   const [listening, setListening] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
@@ -82,7 +84,7 @@ export function ContextForm({
   ) => onChange({ ...value, [key]: next });
 
   const fetchWeather = useCallback(
-    async (coordinates?: { latitude: number; longitude: number }) => {
+    async (sequence: number, coordinates: { latitude: number; longitude: number }) => {
       setWeatherLoading(true);
       try {
         const params = new URLSearchParams();
@@ -94,6 +96,7 @@ export function ContextForm({
           `/api/weather${params.size ? `?${params.toString()}` : ""}`,
         );
         const next = (await response.json()) as WeatherSnapshot;
+        if (sequence !== weatherSequence.current) return;
         if (
           !response.ok ||
           !Number.isFinite(next.temperatureC) ||
@@ -112,19 +115,16 @@ export function ContextForm({
           );
         }
       } catch {
+        if (sequence !== weatherSequence.current) return;
         onNotice(
           "Could not refresh the weather. The last detected conditions are still shown.",
         );
       } finally {
-        setWeatherLoading(false);
+        if (sequence === weatherSequence.current) setWeatherLoading(false);
       }
     },
     [onNotice, onWeatherDetected],
   );
-
-  useEffect(() => {
-    void fetchWeather();
-  }, [fetchWeather]);
 
   useEffect(() => {
     if (weatherAuto) return;
@@ -132,47 +132,61 @@ export function ContextForm({
       ...current,
       temperatureC: value.temperatureC,
       condition: value.condition,
+      location: current.location === "Current location" ? "Manual weather" : current.location,
     }));
   }, [value.condition, value.temperatureC, weatherAuto]);
 
   useEffect(
     () => () => {
       recognitionRef.current?.stop();
+      weatherSequence.current += 1;
     },
     [],
   );
 
   const toggleWeatherAuto = () => {
+    const sequence = ++weatherSequence.current;
     if (weatherAuto) {
+      setWeatherLoading(false);
       setWeatherAuto(false);
       return;
     }
 
-    setWeatherAuto(true);
     if (!navigator.geolocation) {
-      void fetchWeather();
+      onNotice("Device location is not available in this browser. Enter weather manually.");
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      (position) =>
-        void fetchWeather({
+      (position) => {
+        if (sequence !== weatherSequence.current) return;
+        setWeatherAuto(true);
+        void fetchWeather(sequence, {
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
-        }),
+        });
+      },
       () => {
+        if (sequence !== weatherSequence.current) return;
+        setWeatherAuto(false);
         onNotice(
-          "Location access was not granted. Using the saved Bucharest location.",
+          "Location access was not granted. Enter weather manually or load the example day.",
         );
-        void fetchWeather();
       },
       { enableHighAccuracy: false, timeout: 7000, maximumAge: 15 * 60 * 1000 },
     );
   };
 
   const loadPreset = () => {
+    weatherSequence.current += 1;
+    setWeatherLoading(false);
     setWeatherAuto(false);
+    setWeather({
+      temperatureC: 35,
+      condition: "Sunny",
+      location: "Example scenario",
+    });
     onPreset();
-    onNotice("Example day loaded. Weather Auto is paused for this scenario.");
+    onNotice("Example day loaded. Weather can be adjusted below.");
   };
 
   const toggleVoice = () => {
@@ -247,10 +261,10 @@ export function ContextForm({
     <section className="context-panel" id="context">
       <div className="context-panel__intro">
         <p className="eyebrow eyebrow--light">02 · Today&apos;s context</p>
-        <h2>Your day, understood automatically.</h2>
+        <h2>Your day, made explicit.</h2>
         <p>
-          Weather and calendar plans are already here. Add a quick direction
-          by voice or text.
+          Start with an example day or add your weather and plans. Add a quick
+          direction by voice or text.
         </p>
         <button className="preset-button" type="button" onClick={loadPreset}>
           <Sparkles size={15} />
@@ -261,7 +275,7 @@ export function ContextForm({
       <div className="context-form">
         <div
           className="context-auto-row"
-          aria-label="Automatic weather context"
+          aria-label="Weather context"
         >
           <div className="context-source-card">
             <span className="context-source-card__label">
@@ -290,9 +304,34 @@ export function ContextForm({
             <span className="auto-toggle__track" aria-hidden="true">
               <i />
             </span>
-            Auto
+            Use my location
           </button>
         </div>
+
+        {!weatherAuto && (
+          <div className="manual-weather" aria-label="Manual weather context">
+            <label className="field">
+              <span>Temperature °C</span>
+              <input
+                type="number"
+                min="-50"
+                max="60"
+                value={value.temperatureC}
+                onChange={(event) =>
+                  update("temperatureC", Number(event.target.value) || 0)
+                }
+              />
+            </label>
+            <label className="field">
+              <span>Conditions</span>
+              <input
+                value={value.condition}
+                onChange={(event) => update("condition", event.target.value)}
+                placeholder="Sunny, rain, windy…"
+              />
+            </label>
+          </div>
+        )}
 
         <div className="calendar-context">
           <div className="calendar-context__header">
@@ -300,23 +339,22 @@ export function ContextForm({
               <CalendarDays size={14} /> Today&apos;s calendar
             </span>
             <button
-              className={`auto-toggle${calendarAuto ? " is-active" : ""}`}
+              className={`auto-toggle${calendarEditing ? " is-active" : ""}`}
               type="button"
-              role="switch"
-              aria-checked={calendarAuto}
-              aria-label="Automatically sync calendar"
-              onClick={() => setCalendarAuto((current) => !current)}
+              aria-pressed={calendarEditing}
+              aria-label="Edit today’s plans"
+              onClick={() => setCalendarEditing((current) => !current)}
             >
               <span className="auto-toggle__track" aria-hidden="true">
                 <i />
               </span>
-              Auto
+              {calendarEditing ? "Done" : "Edit"}
             </button>
           </div>
-          {calendarAuto ? (
+          {!calendarEditing ? (
             <>
               <strong>{value.event}</strong>
-              <small>Demo calendar synced · today</small>
+              <small>Saved in this browser · edit any time</small>
             </>
           ) : (
             <input
@@ -362,6 +400,8 @@ export function ContextForm({
             ))}
           </div>
         </div>
+
+        <ConstraintOverrides value={value} onChange={onChange} />
 
         <button
           className="button button--accent button--wide"

@@ -1,28 +1,35 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { normalizeContext } from "@/lib/context";
-import { recommendOutfits } from "@/lib/scoring";
-import type { ContextInput, Feedback, Garment } from "@/lib/types";
+import { contextWithFeedback, normalizeContext } from "../../../lib/context";
+import { recommendOutfits } from "../../../lib/scoring";
+import { boundedRequestBody } from "../../../lib/http";
+import { garmentSchema } from "../../../lib/schemas";
+import type { ContextInput, Feedback, Garment } from "../../../lib/types";
 
 const requestSchema = z.object({
-  wardrobe: z.array(z.unknown()).min(1),
+  wardrobe: z.array(garmentSchema).min(1).max(150),
   context: z.object({
     temperatureC: z.number().min(-50).max(60),
     condition: z.string().max(80),
     event: z.string().max(500),
     intent: z.string().max(500),
+    overrides: z.object({
+      targetFormality: z.number().int().min(1).max(5).optional(),
+      walkingComfort: z.boolean().optional(),
+      indoorLayer: z.boolean().optional(),
+      requiresTrousers: z.boolean().optional(),
+    }).optional(),
   }),
   feedback: z
-    .array(
-      z.enum(["too-warm", "too-formal", "more-creative", "doesnt-fit"]),
-    )
+    .array(z.enum(["too-warm", "too-formal", "more-creative"]))
     .default([]),
 });
 
 export async function POST(request: Request) {
   try {
-    const parsed = requestSchema.parse(await request.json());
+    const bounded = await boundedRequestBody(request, 512 * 1024);
+    if (bounded.response) return bounded.response;
+    const parsed = requestSchema.parse(await bounded.request!.json());
     const context = normalizeContext(parsed.context as ContextInput);
     const outfits = recommendOutfits(
       parsed.wardrobe as Garment[],
@@ -30,8 +37,8 @@ export async function POST(request: Request) {
       parsed.feedback as Feedback[],
     );
 
-    return NextResponse.json({
-      context,
+    return Response.json({
+      context: contextWithFeedback(context, parsed.feedback as Feedback[]),
       outfits,
       meta: {
         engine: "deterministic-v1",
@@ -39,9 +46,8 @@ export async function POST(request: Request) {
         generatedAt: new Date().toISOString(),
       },
     });
-  } catch (error) {
-    console.error("Recommendation failed", error);
-    return NextResponse.json(
+  } catch {
+    return Response.json(
       { error: "Could not build outfits from this wardrobe and context." },
       { status: 400 },
     );

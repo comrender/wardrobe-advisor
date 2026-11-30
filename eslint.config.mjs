@@ -9,7 +9,7 @@ const compat = new FlatCompat({ baseDirectory: dirname });
 const config = [
   {
     ignores: [
-      ".next/**",
+      ".next/**", ".worker-assets/**", ".wrangler/**", "test-results/**",
       "node_modules/**",
       "coverage/**",
       "next-env.d.ts",
