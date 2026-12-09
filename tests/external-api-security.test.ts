@@ -117,10 +117,10 @@ describe("full-outfit preview", () => {
     expect(response.status).toBe(200);
     expect((await response.json()).evidence).toMatchObject({
       mode: "live",
-      endpoint: "google/nano-banana-2.1/edit",
+      endpoint: "google/nano-banana-3/edit",
     });
     const [model, request] = falClient.subscribe.mock.calls[0];
-    expect(model).toBe("google/nano-banana-2.1/edit");
+    expect(model).toBe("google/nano-banana-3/edit");
     expect(request.input).toMatchObject({
       image_urls: [
         "https://v3.fal.media/person-upload.jpg",

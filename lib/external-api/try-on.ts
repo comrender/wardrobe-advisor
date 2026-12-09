@@ -32,7 +32,7 @@ import {
   type PaidRequestStage,
 } from "../server-diagnostics";
 
-const TRY_ON_MODEL = "google/nano-banana-2.1/edit";
+const TRY_ON_MODEL = "google/nano-banana-3/edit";
 const EDIT_SETTINGS = {
   num_images: 1,
   resolution: "2K",
@@ -356,7 +356,8 @@ function editPrompt(garments: PreparedGarment[]) {
     "Dress the person in the complete referenced outfit, using every garment reference exactly once in its labelled role.",
     placement,
     "Match each garment's cut, construction, fabric texture, color, proportions and details with natural fit and drape.",
-    "Preserve the person's identity, face, gaze, hair, body, pose, surroundings and lighting.",
+    "Preserve the person's identity, face, gaze, hair, body proportions, pose, surroundings and lighting.",
+    "Follow the reference stance, with natural alignment of the knees and ankles, believable fabric folds, and shoe contact consistent with the pose.",
     "Show the complete head-to-toe outfit, including both shoes. If the base portrait is cropped, extend the canvas naturally while preserving the original setting and perspective. Return one photorealistic image.",
   ].join(" ");
 }
