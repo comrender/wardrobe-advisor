@@ -4,6 +4,8 @@
 
 Choose an outfit from clothes you own for the weather, your plans and how you want to feel. The personal demo follows Maya's client meeting, a 20-minute walk in 35°C heat and a cold office.
 
+Built by [Alexander Tujicov](https://alexandertujicov.com/) as a consumer-level experiment. The illustrated [Wardrobe Advisor case study](https://alexandertujicov.com/case-studies/wardrobe-advisor/) follows the experience from a phone photo of a garment and a person through the app's recommendation to an AI-generated outfit preview. A reviewer can check how the suggestion relates to the wardrobe, weather and stated plan. This prototype is a styling and visualization experiment, not a professional sizing or business solution.
+
 ## Using the app
 
 Start from the example wardrobe, add a garment photo, or edit a piece's estimated tags. Outfit cards explain weather, occasion and comfort using the selected pieces. Maya's blazer draft lets you correct a particular item and keep the rest of the outfit. The weather control supports a prepared example and live weather. Calendar plans are entered in the app.
